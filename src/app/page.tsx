@@ -1,3 +1,5 @@
+import { HeroSection } from "@/components/home/hero-section";
+
 export default function Home() {
-  return <h1>Welcome to CareNest</h1>;
+  return <HeroSection />;
 }

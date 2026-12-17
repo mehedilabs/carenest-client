@@ -1,26 +1,135 @@
-@import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter);
   --font-mono: var(--font-geist-mono);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+
+  /* CareNest Brand Colors */
+  --brand-primary: #123C46;
+  --brand-accent: #16A6A0;
+  --brand-mint: #EAF6F4;
+  --brand-white: #FFFFFF;
+
+  /* Light Theme */
+  --background: #FFFFFF;
+  --foreground: #18343A;
+
+  --card: #FFFFFF;
+  --card-foreground: #18343A;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #18343A;
+
+  --primary: #123C46;
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #EAF6F4;
+  --secondary-foreground: #123C46;
+
+  --muted: #F3F8F7;
+  --muted-foreground: #647A7D;
+
+  --accent: #16A6A0;
+  --accent-foreground: #FFFFFF;
+
+  --destructive: #DC2626;
+
+  --border: #DCE9E7;
+  --input: #DCE9E7;
+  --ring: #16A6A0;
+
+  /* Charts */
+  --chart-1: #123C46;
+  --chart-2: #16A6A0;
+  --chart-3: #6BBFAD;
+  --chart-4: #A5D9CB;
+  --chart-5: #647A7D;
+
+  /* Layout */
+  --radius: 0.75rem;
+
+  /* Sidebar */
+  --sidebar: #F7FBFA;
+  --sidebar-foreground: #18343A;
+  --sidebar-primary: #123C46;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EAF6F4;
+  --sidebar-accent-foreground: #123C46;
+  --sidebar-border: #DCE9E7;
+  --sidebar-ring: #16A6A0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-inter), sans-serif;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }

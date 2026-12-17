@@ -86,6 +86,8 @@ export function Navbar() {
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const signingOutRef = useRef(false);
 
+  const isDashboardRoute = pathname.startsWith("/dashboard");
+
   const user = session?.user;
   const fullName = user?.name?.trim() || "Account";
   const firstName = fullName.split(/\s+/)[0] || "Account";
@@ -183,6 +185,10 @@ export function Navbar() {
       signingOutRef.current = false;
       setIsSigningOut(false);
     }
+  }
+
+  if (isDashboardRoute) {
+    return null;
   }
 
   return (

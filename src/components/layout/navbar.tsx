@@ -6,9 +6,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
+  LayoutDashboard,
   LoaderCircle,
   LogOut,
   Menu,
+  Settings,
   ShieldCheck,
   Stethoscope,
   UserRound,
@@ -19,6 +21,13 @@ import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { CareNestLogo } from "@/components/layout/carenest-logo";
 import { authClient } from "@/lib/auth-client";
+import {
+  getDashboardPathForRole,
+  getProfileSettingsPath,
+  getRoleLabel,
+  getRoleNavLinks,
+  normalizeUserRole,
+} from "@/lib/role-routes";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -80,13 +89,11 @@ export function Navbar() {
   const user = session?.user;
   const fullName = user?.name?.trim() || "Account";
   const firstName = fullName.split(/\s+/)[0] || "Account";
-  const role = user?.role ?? "USER";
-  const roleLabel =
-    role === "OPERATOR"
-      ? "Doctor / Specialist"
-      : role === "ADMIN"
-        ? "Administrator"
-        : "Patient";
+  const role = normalizeUserRole(user?.role);
+  const roleLabel = getRoleLabel(role);
+  const dashboardHref = getDashboardPathForRole(role);
+  const profileHref = getProfileSettingsPath(role);
+  const roleNavLinks = getRoleNavLinks(role);
   const isVerificationPending = role === "OPERATOR" && !user?.operatorVerified;
 
   const closeMenu = () => setIsMenuOpen(false);
@@ -287,6 +294,39 @@ export function Navbar() {
                   </div>
 
                   <div className="border-border border-t p-1">
+                    <Link
+                      href={dashboardHref}
+                      role="menuitem"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="text-primary hover:bg-secondary focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+                    >
+                      <LayoutDashboard aria-hidden="true" className="size-4" />
+                      Dashboard
+                    </Link>
+                    {roleNavLinks.slice(1).map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        role="menuitem"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="text-foreground hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-3"
+                      >
+                        <span className="size-4 shrink-0" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    ))}
+                    <Link
+                      href={profileHref}
+                      role="menuitem"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="text-foreground hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+                    >
+                      <Settings aria-hidden="true" className="size-4" />
+                      Profile Settings
+                    </Link>
+                  </div>
+
+                  <div className="border-border border-t p-1">
                     <button
                       type="button"
                       role="menuitem"
@@ -408,6 +448,37 @@ export function Navbar() {
                         {isVerificationPending ? " · Verification pending" : ""}
                       </p>
                     </div>
+                  </div>
+                  <div className="mt-2 flex flex-col gap-1">
+                    <Link
+                      href={dashboardHref}
+                      onClick={closeMenu}
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "lg" }),
+                        "h-11 w-full justify-start gap-2 px-4",
+                      )}
+                    >
+                      <LayoutDashboard aria-hidden="true" className="size-4" />
+                      Dashboard
+                    </Link>
+                    {roleNavLinks.slice(1).map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={closeMenu}
+                        className="text-foreground hover:bg-muted flex h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                    <Link
+                      href={profileHref}
+                      onClick={closeMenu}
+                      className="text-foreground hover:bg-muted flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors"
+                    >
+                      <Settings aria-hidden="true" className="size-4" />
+                      Profile Settings
+                    </Link>
                   </div>
                   <button
                     type="button"

@@ -23,6 +23,7 @@ import {
   GOOGLE_AUTH_ERROR_URL,
   GOOGLE_AUTH_SUCCESS_URL,
 } from "@/lib/auth-toast";
+import { getDashboardPathForRole } from "@/lib/role-routes";
 import { cn } from "@/lib/utils";
 import {
   validateLoginInput,
@@ -172,10 +173,19 @@ export function LoginForm() {
         return;
       }
 
+      const sessionUser = data.user as { role?: string | null } | undefined;
+      let userRole = sessionUser?.role;
+
+      if (!userRole) {
+        const sessionResult = await authClient.getSession();
+        userRole = sessionResult.data?.user?.role;
+      }
+
       toast.success("Login successful!", {
         description: "Welcome back to CareNest.",
       });
-      router.push("/");
+      router.push(getDashboardPathForRole(userRole));
+      router.refresh();
     } catch {
       const message = GENERIC_LOGIN_ERROR_MESSAGE;
       setFormError(message);

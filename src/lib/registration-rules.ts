@@ -8,6 +8,7 @@ export const ACCOUNT_TYPES = ["patient", "doctor"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 export const OPERATOR_APPLICATIONS_COLLECTION = "operatorApplications";
+export const OPERATOR_APPLICATION_STATUS_PENDING = "PENDING";
 
 export const REGISTRATION_LIMITS = {
   fullNameMax: 100,

@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { mongoClient, mongoDb } from "@/lib/mongodb";
 import {
   OPERATOR_APPLICATIONS_COLLECTION,
+  OPERATOR_APPLICATION_STATUS_PENDING,
   type RegistrationPayload,
   type RegistrationResult,
 } from "@/lib/registration-rules";
@@ -292,7 +293,7 @@ async function finalizeOperatorRegistration(
       await mongoDb.collection(OPERATOR_APPLICATIONS_COLLECTION).insertOne(
         {
           userId,
-          status: "pending",
+          status: OPERATOR_APPLICATION_STATUS_PENDING,
           department: payload.department,
           specialtyTitle: payload.specialtyTitle,
           bmdcLicenseNumber: payload.bmdcLicenseNumber,

@@ -1,13 +1,23 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
+  AlertCircle,
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
   CreditCard,
   Download,
+  LoaderCircle,
+  MapPin,
+  RefreshCw,
   Stethoscope,
+  Timer,
   Video,
+  X,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,85 +27,261 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  ApiError,
+  cancelAppointment,
+  createPaymentCheckoutSession,
+  dismissAppointment,
+  dismissPayment,
+  listMyAppointments,
+  listMyPayments,
+  type PatientAppointment,
+  type PaymentRecord,
+} from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
-interface PatientAppointment {
-  id: string;
-  doctor: string;
-  specialty: string;
-  dateTime: string;
-  mode: string;
-  fee: string;
-  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
-  tone: BadgeTone;
+function getDoctorInitials(name: string): string {
+  return (
+    name
+      .replace(/^Dr\.?\s+/i, "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "DR"
+  );
 }
 
-const RECENT_APPOINTMENTS: PatientAppointment[] = [
-  {
-    id: "APT-2048",
-    doctor: "Dr. Nusrat Jahan",
-    specialty: "Cardiology",
-    dateTime: "Dec 19, 2026 · 10:30 AM",
-    mode: "Video Consultation",
-    fee: "$65.00",
-    status: "Confirmed",
-    tone: "confirmed",
-  },
-  {
-    id: "APT-2045",
-    doctor: "Dr. Tariq Mahmud",
-    specialty: "Dermatology",
-    dateTime: "Dec 22, 2026 · 03:00 PM",
-    mode: "Video Consultation",
-    fee: "$50.00",
-    status: "Pending",
-    tone: "pending",
-  },
-  {
-    id: "APT-2031",
-    doctor: "Dr. Farhana Kabir",
-    specialty: "General Medicine",
-    dateTime: "Dec 10, 2026 · 11:00 AM",
-    mode: "Video Consultation",
-    fee: "$40.00",
-    status: "Completed",
-    tone: "completed",
-  },
-  {
-    id: "APT-2019",
-    doctor: "Dr. Rafiqul Islam",
-    specialty: "Orthopedics",
-    dateTime: "Dec 04, 2026 · 05:15 PM",
-    mode: "Clinic Visit",
-    fee: "$55.00",
-    status: "Cancelled",
-    tone: "cancelled",
-  },
-];
+function AppointmentDoctorAvatar({
+  name,
+  image,
+}: {
+  name: string;
+  image?: string | null;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = image?.trim() ?? "";
+  const showImage = Boolean(src) && failedSrc !== src;
 
-const PAYMENT_HISTORY = [
-  {
-    id: "TXN-8841",
-    date: "Dec 16, 2026",
-    description: "Consultation — Dr. Nusrat Jahan",
-    amount: "$65.00",
-    status: "Paid",
-  },
-  {
-    id: "TXN-8810",
-    date: "Dec 10, 2026",
-    description: "Consultation — Dr. Farhana Kabir",
-    amount: "$40.00",
-    status: "Paid",
-  },
-  {
-    id: "TXN-8774",
-    date: "Nov 28, 2026",
-    description: "Follow-up — Dr. Farhana Kabir",
-    amount: "$30.00",
-    status: "Paid",
-  },
-];
+  return (
+    <div className="bg-secondary text-primary border-border relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-xs font-bold">
+      {showImage ? (
+        <Image
+          src={src}
+          alt={name}
+          width={88}
+          height={88}
+          unoptimized
+          onError={() => setFailedSrc(src)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <span aria-hidden="true">{getDoctorInitials(name)}</span>
+      )}
+    </div>
+  );
+}
+
+function computeRemainingSeconds(expiresAt: string | null, nowMs: number): number {
+  if (!expiresAt) return 0;
+  const expiryMs = new Date(expiresAt).getTime();
+  if (!Number.isFinite(expiryMs)) return 0;
+  return Math.max(0, Math.ceil((expiryMs - nowMs) / 1000));
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const clamped = Math.max(0, totalSeconds);
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function isUpcomingDateTime(apt: PatientAppointment, nowMs: number): boolean {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(nowMs));
+  const lookup = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const todayStr = `${lookup.year}-${lookup.month}-${lookup.day}`;
+  const nowMinutes = Number(lookup.hour) * 60 + Number(lookup.minute);
+
+  if (apt.date > todayStr) return true;
+  if (apt.date < todayStr) return false;
+  const [h, m] = apt.startTime.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return true;
+  return h * 60 + m > nowMinutes;
+}
+
+function getAppointmentPresentation(
+  apt: PatientAppointment,
+  nowMs: number,
+): {
+  label: string;
+  tone: BadgeTone;
+  explanation: string;
+  isActiveHold: boolean;
+  isExpiredAvailable: boolean;
+  isSlotUnavailable: boolean;
+  canDismiss: boolean;
+  remainingSeconds: number;
+} {
+  const remainingSeconds = computeRemainingSeconds(apt.expiresAt, nowMs);
+
+  if (apt.status === "CONFIRMED") {
+    return {
+      label: "Confirmed",
+      tone: "confirmed",
+      explanation: "Payment succeeded and your consultation is confirmed.",
+      isActiveHold: false,
+      isExpiredAvailable: false,
+      isSlotUnavailable: false,
+      canDismiss: false,
+      remainingSeconds: 0,
+    };
+  }
+
+  if (apt.status === "COMPLETED") {
+    return {
+      label: "Completed",
+      tone: "completed",
+      explanation: "This consultation has been completed.",
+      isActiveHold: false,
+      isExpiredAvailable: false,
+      isSlotUnavailable: false,
+      canDismiss: true,
+      remainingSeconds: 0,
+    };
+  }
+
+  if (apt.status === "CANCELLED") {
+    return {
+      label: "Cancelled",
+      tone: "cancelled",
+      explanation:
+        "This reservation was cancelled and the consultation slot was released.",
+      isActiveHold: false,
+      isExpiredAvailable: false,
+      isSlotUnavailable: false,
+      canDismiss: true,
+      remainingSeconds: 0,
+    };
+  }
+
+  if (apt.status === "PENDING_PAYMENT" && remainingSeconds > 0) {
+    return {
+      label: "Payment Pending",
+      tone: "pending",
+      explanation:
+        "This slot is temporarily reserved for you. Complete payment before the timer expires to confirm your booking.",
+      isActiveHold: true,
+      isExpiredAvailable: false,
+      isSlotUnavailable: false,
+      canDismiss: false,
+      remainingSeconds,
+    };
+  }
+
+  if (
+    apt.status === "EXPIRED" ||
+    (apt.status === "PENDING_PAYMENT" && remainingSeconds <= 0)
+  ) {
+    if (apt.slotAvailable === false) {
+      return {
+        label: "Slot No Longer Available",
+        tone: "cancelled",
+        explanation:
+          "Your reservation expired because payment was not completed in time. Another patient has now booked this slot, so you can no longer pay for this appointment. Please choose another available appointment slot.",
+        isActiveHold: false,
+        isExpiredAvailable: false,
+        isSlotUnavailable: true,
+        canDismiss: true,
+        remainingSeconds: 0,
+      };
+    }
+
+    return {
+      label: "Reservation Expired",
+      tone: "cancelled",
+      explanation:
+        "Your payment was not completed within the 5-minute reservation period. Your reservation has expired, but this slot is still available. Another patient may book it at any time.",
+      isActiveHold: false,
+      isExpiredAvailable: true,
+      isSlotUnavailable: false,
+      canDismiss: true,
+      remainingSeconds: 0,
+    };
+  }
+
+  return {
+    label: "Pending",
+    tone: "pending",
+    explanation: "Your consultation booking is currently pending.",
+    isActiveHold: false,
+    isExpiredAvailable: false,
+    isSlotUnavailable: false,
+    canDismiss: true,
+    remainingSeconds: 0,
+  };
+}
+
+function getPaymentBadge(payment: PaymentRecord): {
+  label: string;
+  tone: BadgeTone;
+} {
+  switch (payment.status) {
+    case "PAID":
+      return { label: "Paid", tone: "completed" };
+    case "REFUNDED":
+      return { label: "Refunded", tone: "pending" };
+    case "PENDING":
+      return { label: "Pending (Unpaid)", tone: "pending" };
+    case "EXPIRED":
+    case "FAILED":
+    default:
+      return { label: "Unpaid", tone: "cancelled" };
+  }
+}
+
+function formatTransactionTimestamp(iso: string | null): string {
+  if (!iso) return "—";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatDate(dateStr: string): string {
+  const parsed = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return dateStr;
+  }
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export function PatientDashboard({
   userName,
@@ -104,11 +290,276 @@ export function PatientDashboard({
   userName: string;
   userEmail: string;
 }) {
-  const handlePlaceholderAction = (label: string) => {
-    toast.info(`${label} preview`, {
-      description: "This action will be enabled in an upcoming phase.",
+  const [appointments, setAppointments] = useState<PatientAppointment[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [payingAppointmentId, setPayingAppointmentId] = useState<string | null>(
+    null,
+  );
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [dismissingId, setDismissingId] = useState<string | null>(null);
+  const [dismissingPaymentId, setDismissingPaymentId] = useState<string | null>(
+    null,
+  );
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const expirySyncedIdsRef = useRef<Set<string>>(new Set());
+
+  const refreshData = useCallback(() => {
+    setNowMs(Date.now());
+    setRefreshTick((tick) => tick + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchPatientData() {
+      setIsLoading(true);
+      setLoadError(null);
+
+      try {
+        const [apts, pays] = await Promise.all([
+          listMyAppointments(),
+          listMyPayments(),
+        ]);
+        if (!cancelled) {
+          setAppointments(apts);
+          setPayments(pays);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load your appointments and payments.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void fetchPatientData();
+
+  return () => {
+      cancelled = true;
+    };
+  }, [refreshTick]);
+
+  useEffect(() => {
+    const hasActiveHold = appointments.some(
+      (apt) => apt.status === "PENDING_PAYMENT",
+    );
+    if (!hasActiveHold) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      const currentNow = Date.now();
+      setNowMs(currentNow);
+
+      const newlyExpired = appointments.some(
+        (apt) =>
+          apt.status === "PENDING_PAYMENT" &&
+          computeRemainingSeconds(apt.expiresAt, currentNow) <= 0 &&
+          !expirySyncedIdsRef.current.has(apt.id),
+      );
+      if (newlyExpired) {
+        appointments.forEach((apt) => {
+          if (
+            apt.status === "PENDING_PAYMENT" &&
+            computeRemainingSeconds(apt.expiresAt, currentNow) <= 0
+          ) {
+            expirySyncedIdsRef.current.add(apt.id);
+          }
+        });
+        refreshData();
+      }
+    }, 1000);
+
+  return () => window.clearInterval(interval);
+  }, [appointments, refreshData]);
+
+  const stats = useMemo(() => {
+    const activeHolds = appointments.filter(
+      (a) =>
+        a.status === "PENDING_PAYMENT" &&
+        computeRemainingSeconds(a.expiresAt, nowMs) > 0,
+    );
+    const confirmedUpcoming = appointments
+      .filter((a) => a.status === "CONFIRMED" && isUpcomingDateTime(a, nowMs))
+      .sort((a, b) =>
+        `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
+      );
+    const activeUpcoming = activeHolds
+      .filter((a) => isUpcomingDateTime(a, nowMs))
+      .sort((a, b) =>
+        `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
+      );
+
+    const upcoming = [...confirmedUpcoming, ...activeUpcoming];
+    const completed = appointments.filter((a) => a.status === "COMPLETED");
+
+    return {
+      total: appointments.length,
+      upcomingCount: confirmedUpcoming.length + activeHolds.length,
+      completedCount: completed.length,
+      nextConsultation: upcoming[0] ?? null,
+    };
+  }, [appointments, nowMs]);
+
+  async function handlePayNow(appointment: PatientAppointment) {
+    if (payingAppointmentId || cancellingId) {
+      return;
+    }
+
+    setPayingAppointmentId(appointment.id);
+    try {
+      const result = await createPaymentCheckoutSession(appointment.id);
+      if (!isSafeHttpUrl(result.checkoutUrl)) {
+        throw new Error("Invalid Stripe Checkout redirect URL.");
+      }
+      window.location.assign(result.checkoutUrl);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to start payment for this appointment.";
+      toast.error("Payment could not be started", { description: message });
+
+      if (error instanceof ApiError && error.status === 409) {
+        refreshData();
+      }
+      setPayingAppointmentId(null);
+    }
+  }
+
+  async function handleCancel(appointment: PatientAppointment) {
+    if (payingAppointmentId || cancellingId || dismissingId) {
+      return;
+    }
+
+    setCancellingId(appointment.id);
+    try {
+      await cancelAppointment(appointment.id);
+      toast.success("Reservation cancelled", {
+        description: "The consultation slot has been released.",
+      });
+      refreshData();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to cancel this appointment.";
+      toast.error("Cancellation failed", { description: message });
+      refreshData();
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  async function handleDismiss(appointment: PatientAppointment) {
+    if (payingAppointmentId || cancellingId || dismissingId) {
+      return;
+    }
+
+    setDismissingId(appointment.id);
+    try {
+      await dismissAppointment(appointment.id);
+      setAppointments((prev) => prev.filter((item) => item.id !== appointment.id));
+      toast.success("Appointment dismissed", {
+        description: "Removed from your appointments list.",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to dismiss this appointment.";
+      toast.error("Dismiss failed", { description: message });
+      refreshData();
+    } finally {
+      setDismissingId(null);
+    }
+  }
+
+  async function handleDismissPayment(payment: PaymentRecord) {
+    if (payment.status === "PAID" || dismissingPaymentId) {
+      return;
+    }
+
+    setDismissingPaymentId(payment.id);
+    try {
+      await dismissPayment(payment.id);
+      setPayments((prev) => prev.filter((item) => item.id !== payment.id));
+      toast.success("Transaction dismissed", {
+        description: "Removed from your Payment History.",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to dismiss this payment record.";
+      toast.error("Dismiss failed", { description: message });
+      refreshData();
+    } finally {
+      setDismissingPaymentId(null);
+    }
+  }
+
+  function handleDownloadReceipt(payment: PaymentRecord) {
+    if (payment.status !== "PAID") {
+      return;
+    }
+
+    const txId =
+      payment.transactionRef ??
+      payment.stripePaymentIntentId ??
+      payment.stripeCheckoutSessionId;
+    const paidTimestamp = formatTransactionTimestamp(
+      payment.paidAt ?? payment.createdAt,
+    );
+    const lines = [
+      "==========================================",
+      "           CARENEST PAYMENT RECEIPT       ",
+      "==========================================",
+      `Receipt / Payment ID : ${payment.id}`,
+      `Transaction ID       : ${txId}`,
+      `Booking Reference    : ${payment.appointmentId}`,
+      `Patient              : ${userName} (${userEmail})`,
+      ...(payment.doctorName
+        ? [`Doctor               : ${payment.doctorName}`]
+        : []),
+      ...(payment.appointmentDate
+        ? [
+            `Consultation Slot    : ${payment.appointmentDate} ${payment.appointmentStartTime ?? ""}-${payment.appointmentEndTime ?? ""}`.trim(),
+          ]
+        : []),
+      `Amount Paid          : ${payment.amount.toLocaleString("en-US")} ${payment.currency.toUpperCase()}`,
+      `Payment Status       : PAID`,
+      `Paid At              : ${paidTimestamp}`,
+      "==========================================",
+      "Thank you for choosing CareNest Telehealth.",
+    ];
+
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/plain;charset=utf-8",
     });
-  };
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `carenest-receipt-${payment.appointmentId.slice(-8)}.txt`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+
+    toast.success("Receipt downloaded", {
+      description: `Saved receipt for booking ${payment.appointmentId.slice(-8)}.`,
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -124,15 +575,26 @@ export function PatientDashboard({
               Welcome back, {userName}
             </h1>
             <p className="text-muted-foreground mt-1 text-sm">
-              Track your upcoming telehealth consultations, past visits, and
-              billing records in one place.
+              Track your consultations, complete pending reservations, and view
+              payment history in one place.
             </p>
           </div>
-          <div className="bg-secondary/70 border-border rounded-xl border px-4 py-3 text-xs sm:text-right">
-            <p className="text-muted-foreground font-medium">Signed in as</p>
-            <p className="text-primary mt-0.5 truncate font-semibold">
-              {userEmail}
-            </p>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <div className="bg-secondary/70 border-border rounded-xl border px-4 py-2.5 text-xs sm:text-right">
+              <p className="text-muted-foreground font-medium">Signed in as</p>
+              <p className="text-primary mt-0.5 truncate font-semibold">
+                {userEmail}
+              </p>
+            </div>
+            <Link
+              href="/doctors"
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "w-full sm:w-auto",
+              )}
+            >
+              Find Specialists
+            </Link>
           </div>
         </div>
       </div>
@@ -141,102 +603,335 @@ export function PatientDashboard({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryCard
           title="Total Appointments"
-          value="12"
-          subtitle="All consultations booked"
+          value={isLoading ? "—" : String(stats.total)}
+          subtitle="All consultations & holds"
           icon={CalendarCheck}
         />
         <SummaryCard
-          title="Upcoming Appointments"
-          value="2"
-          subtitle="Next visit on Dec 19, 2026"
+          title="Active & Upcoming"
+          value={isLoading ? "—" : String(stats.upcomingCount)}
+          subtitle="Confirmed & pending payment"
           icon={CalendarClock}
           tone="accent"
         />
         <SummaryCard
           title="Completed Appointments"
-          value="9"
-          subtitle="Prescriptions & summaries saved"
+          value={isLoading ? "—" : String(stats.completedCount)}
+          subtitle="Completed consultations"
           icon={CheckCircle2}
         />
       </div>
 
       {/* Upcoming Consultation Preview */}
-      <SectionCard
-        title="Upcoming Consultation Preview"
-        description="Your next scheduled telehealth session"
-        action={<StatusBadge label="Confirmed" tone="confirmed" />}
-      >
-        <div className="bg-secondary/50 border-border flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3.5">
-            <div className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-xl">
-              <Video aria-hidden="true" className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-primary text-sm font-bold sm:text-base">
-                Dr. Nusrat Jahan — Cardiology
-              </p>
-              <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
-                Dec 19, 2026 at 10:30 AM · Video Consultation (30 mins)
-              </p>
-              <p className="text-muted-foreground mt-1 text-xs">
-                Booking ID: APT-2048 · Fee: $65.00
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handlePlaceholderAction("Join consultation")}
-            className="w-full shrink-0 sm:w-auto"
-          >
-            Session Details
-          </Button>
-        </div>
-      </SectionCard>
+      {stats.nextConsultation ? (
+        (() => {
+          const nextApt = stats.nextConsultation;
+          const nextInfo = getAppointmentPresentation(nextApt, nowMs);
+  return (
+            <SectionCard
+              title="Next Consultation"
+              description="Your next upcoming consultation"
+              action={
+                <StatusBadge label={nextInfo.label} tone={nextInfo.tone} />
+              }
+            >
+              <div className="bg-secondary/50 border-border flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3.5">
+                  <AppointmentDoctorAvatar
+                    name={nextApt.doctorName}
+                    image={nextApt.doctorImage}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-primary text-sm font-bold sm:text-base">
+                      {nextApt.doctorName}
+                    </p>
+                    {nextApt.doctorSpecialty || nextApt.doctorDepartment ? (
+                      <p className="text-accent mt-0.5 text-xs font-medium">
+                        {[nextApt.doctorDepartment, nextApt.doctorSpecialty]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                    <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+                      {nextApt.mode === "ONLINE" ? (
+                        <Video aria-hidden="true" className="text-accent size-3.5 shrink-0" />
+                      ) : (
+                        <MapPin aria-hidden="true" className="text-accent size-3.5 shrink-0" />
+                      )}
+                      <span>
+                        {formatDate(nextApt.date)} · {nextApt.startTime} –{" "}
+                        {nextApt.endTime} ·{" "}
+                        {nextApt.mode === "ONLINE" ? "Online" : "In-Person"}
+                      </span>
+                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      Fee: {nextApt.consultationFee.toLocaleString("en-US")} BDT
+                      {nextInfo.isActiveHold
+                        ? ` · Hold expires in ${formatCountdown(nextInfo.remainingSeconds)}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                {nextInfo.isActiveHold ? (
+                  <Button
+                    type="button"
+                    disabled={payingAppointmentId !== null}
+                    onClick={() => void handlePayNow(nextApt)}
+                    className="w-full shrink-0 gap-1.5 sm:w-auto"
+                  >
+                    {payingAppointmentId === nextApt.id ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <CreditCard aria-hidden="true" className="size-4" />
+                    )}
+                    Pay Now
+                  </Button>
+                ) : null}
+              </div>
+            </SectionCard>
+          );
+        })()
+      ) : null}
 
       {/* Recent Appointments + Payment History */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <SectionCard
             id="appointments"
-            title="Recent Appointments"
-            description="Overview of your recent and upcoming specialist visits"
+            title="My Appointments"
+            description="Your consultation reservations and booking history"
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={refreshData}
+                disabled={isLoading}
+                className="gap-1.5"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={cn(
+                    "size-3.5",
+                    isLoading && "animate-spin motion-reduce:animate-none",
+                  )}
+                />
+                Refresh
+              </Button>
+            }
           >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-left text-sm">
-                <thead>
-                  <tr className="border-border text-muted-foreground border-b text-xs font-semibold uppercase">
-                    <th className="py-2.5 pr-3">Doctor</th>
-                    <th className="py-2.5 pr-3">Date &amp; Time</th>
-                    <th className="py-2.5 pr-3">Fee</th>
-                    <th className="py-2.5 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-border divide-y">
-                  {RECENT_APPOINTMENTS.map((item) => (
-                    <tr key={item.id}>
-                      <td className="py-3 pr-3">
-                        <p className="text-primary font-semibold">
-                          {item.doctor}
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                          {item.specialty} · {item.mode}
-                        </p>
-                      </td>
-                      <td className="text-foreground py-3 pr-3 text-xs sm:text-sm">
-                        {item.dateTime}
-                      </td>
-                      <td className="text-primary py-3 pr-3 font-medium">
-                        {item.fee}
-                      </td>
-                      <td className="py-3 text-right">
-                        <StatusBadge label={item.status} tone={item.tone} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {isLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+                Loading appointments...
+              </div>
+            ) : loadError ? (
+              <div
+                role="alert"
+                className="border-destructive/30 bg-destructive/5 flex flex-col items-start justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-2 text-xs text-destructive sm:text-sm">
+                  <AlertCircle
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <span>{loadError}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshData}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : appointments.length === 0 ? (
+              <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+                <CalendarClock
+                  aria-hidden="true"
+                  className="text-muted-foreground mx-auto size-8"
+                />
+                <p className="text-primary mt-2 text-sm font-semibold">
+                  No appointments yet
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Browse verified specialists to book your first consultation.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {appointments.map((apt) => {
+                  const info = getAppointmentPresentation(apt, nowMs);
+                  const canPay = info.isActiveHold || info.isExpiredAvailable;
+                  const canCancel = info.isActiveHold;
+
+  return (
+                    <div
+                      key={apt.id}
+                      className="border-border bg-muted/40 relative rounded-xl border p-4 transition-colors"
+                    >
+                      {info.canDismiss ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDismiss(apt)}
+                          disabled={
+                            dismissingId === apt.id ||
+                            payingAppointmentId !== null ||
+                            cancellingId !== null
+                          }
+                          aria-label={`Dismiss ${apt.doctorName} appointment`}
+                          className="text-muted-foreground hover:bg-muted hover:text-primary absolute top-3 right-3 flex size-7 items-center justify-center rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          {dismissingId === apt.id ? (
+                            <LoaderCircle
+                              aria-hidden="true"
+                              className="size-3.5 animate-spin motion-reduce:animate-none"
+                            />
+                          ) : (
+                            <X aria-hidden="true" className="size-4" />
+                          )}
+                        </button>
+                      ) : null}
+
+                      <div className="flex items-start gap-3 pr-8">
+                        <AppointmentDoctorAvatar
+                          name={apt.doctorName}
+                          image={apt.doctorImage}
+                        />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-primary truncate text-sm font-bold sm:text-base">
+                              {apt.doctorName}
+                            </p>
+                            <StatusBadge label={info.label} tone={info.tone} />
+                            {info.isActiveHold ? (
+                              <span className="bg-primary text-primary-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                                <Timer aria-hidden="true" className="size-3" />
+                                {formatCountdown(info.remainingSeconds)}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {apt.doctorSpecialty || apt.doctorDepartment ? (
+                            <p className="text-accent text-xs font-medium">
+                              {[apt.doctorDepartment, apt.doctorSpecialty]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
+
+                          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+                            <span>
+                              {formatDate(apt.date)} · {apt.startTime} –{" "}
+                              {apt.endTime}
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-medium">
+                              {apt.mode === "ONLINE" ? (
+                                <Video
+                                  aria-hidden="true"
+                                  className="text-accent size-3.5"
+                                />
+                              ) : (
+                                <MapPin
+                                  aria-hidden="true"
+                                  className="text-accent size-3.5"
+                                />
+                              )}
+                              {apt.mode === "ONLINE" ? "Online" : "In-Person"}
+                            </span>
+                            <span className="text-primary font-semibold">
+                              {apt.consultationFee.toLocaleString("en-US")} BDT
+                            </span>
+                          </div>
+
+                          <p className="text-muted-foreground text-xs leading-relaxed">
+                            {info.explanation}
+                          </p>
+                        </div>
+                      </div>
+
+                      {canPay || canCancel || info.isSlotUnavailable ? (
+                        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
+                          {canPay ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={
+                                payingAppointmentId !== null ||
+                                cancellingId !== null ||
+                                dismissingId !== null
+                              }
+                              onClick={() => void handlePayNow(apt)}
+                              className="w-full gap-1.5 sm:w-auto"
+                            >
+                              {payingAppointmentId === apt.id ? (
+                                <LoaderCircle
+                                  aria-hidden="true"
+                                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                                />
+                              ) : (
+                                <CreditCard
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
+                              )}
+                              {info.isExpiredAvailable
+                                ? "Pay Now — Check Availability"
+                                : "Pay Now"}
+                            </Button>
+                          ) : null}
+                          {canCancel ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                payingAppointmentId !== null ||
+                                cancellingId !== null ||
+                                dismissingId !== null
+                              }
+                              onClick={() => void handleCancel(apt)}
+                              className="border-destructive/30 text-destructive hover:bg-destructive/10 w-full gap-1.5 sm:w-auto"
+                            >
+                              {cancellingId === apt.id ? (
+                                <LoaderCircle
+                                  aria-hidden="true"
+                                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                                />
+                              ) : (
+                                <XCircle
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
+                              )}
+                              Cancel Reservation
+                            </Button>
+                          ) : null}
+                          {info.isSlotUnavailable ? (
+                            <Link
+                              href="/doctors"
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "w-full sm:w-auto",
+                              )}
+                            >
+                              Find Another Slot
+                            </Link>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </SectionCard>
         </div>
 
@@ -244,7 +939,7 @@ export function PatientDashboard({
           <SectionCard
             id="payments"
             title="Payment History"
-            description="Recent consultation receipts"
+            description="Your consultation payment attempts"
             action={
               <CreditCard
                 aria-hidden="true"
@@ -252,42 +947,122 @@ export function PatientDashboard({
               />
             }
           >
-            <div className="space-y-3">
-              {PAYMENT_HISTORY.map((payment) => (
-                <div
-                  key={payment.id}
-                  className="border-border bg-muted/40 flex items-center justify-between gap-3 rounded-xl border p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-primary truncate text-sm font-semibold">
-                      {payment.description}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {payment.date} · {payment.id}
-                    </p>
-                    <p className="text-primary mt-1 text-xs font-bold">
-                      {payment.amount}{" "}
-                      <span className="text-emerald-700 font-medium">
-                        ({payment.status})
-                      </span>
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      handlePlaceholderAction(`Receipt ${payment.id}`)
-                    }
-                    aria-label={`Download receipt ${payment.id}`}
-                    className="shrink-0 gap-1.5"
-                  >
-                    <Download aria-hidden="true" className="size-3.5" />
-                    <span className="hidden sm:inline">Receipt</span>
-                  </Button>
-                </div>
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+                Loading payments...
+              </div>
+            ) : payments.length === 0 ? (
+              <p className="text-muted-foreground py-6 text-center text-xs">
+                No payment records yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {payments.map((payment) => {
+                  const badge = getPaymentBadge(payment);
+                  const isPaid = payment.status === "PAID";
+                  const canDismissPayment = !isPaid;
+                  const txId =
+                    payment.transactionRef ??
+                    payment.stripePaymentIntentId ??
+                    payment.stripeCheckoutSessionId;
+                  const timestamp = formatTransactionTimestamp(
+                    isPaid
+                      ? (payment.paidAt ?? payment.createdAt)
+                      : payment.createdAt,
+                  );
+
+                  return (
+                    <div
+                      key={payment.id}
+                      className="border-border bg-muted/40 relative rounded-xl border p-3.5"
+                    >
+                      {canDismissPayment ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDismissPayment(payment)}
+                          disabled={dismissingPaymentId === payment.id}
+                          aria-label="Dismiss unpaid transaction"
+                          className="text-muted-foreground hover:bg-muted hover:text-primary absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          {dismissingPaymentId === payment.id ? (
+                            <LoaderCircle
+                              aria-hidden="true"
+                              className="size-3.5 animate-spin motion-reduce:animate-none"
+                            />
+                          ) : (
+                            <X aria-hidden="true" className="size-4" />
+                          )}
+                        </button>
+                      ) : null}
+
+                      <div
+                        className={cn(
+                          "flex items-start justify-between gap-2",
+                          canDismissPayment && "pr-7",
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-primary truncate text-sm font-bold">
+                            {payment.amount.toLocaleString("en-US")}{" "}
+                            {payment.currency.toUpperCase()}
+                          </p>
+                          {payment.doctorName ? (
+                            <p className="text-foreground mt-0.5 truncate text-xs font-medium">
+                              {payment.doctorName}
+                            </p>
+                          ) : null}
+                        </div>
+                        <StatusBadge label={badge.label} tone={badge.tone} />
+                      </div>
+
+                      <div className="text-muted-foreground mt-2 space-y-0.5 text-[11px]">
+                        <p className="truncate">
+                          <span className="font-medium">Transaction ID:</span>{" "}
+                          <span className="font-mono">{txId}</span>
+                        </p>
+                        <p className="truncate">
+                          <span className="font-medium">Booking Ref:</span>{" "}
+                          <span className="font-mono">
+                            {payment.appointmentId}
+                          </span>
+                        </p>
+                        <p className="truncate">
+                          <span className="font-medium">Timestamp:</span>{" "}
+                          {timestamp}
+                        </p>
+                        {payment.refundReason ? (
+                          <p className="truncate pt-0.5">
+                            {payment.refundReason}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      {isPaid ? (
+                        <div className="mt-3 border-t border-border/60 pt-2.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDownloadReceipt(payment)}
+                            className="w-full gap-1.5"
+                          >
+                            <Download
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                            Download Receipt
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </SectionCard>
         </div>
       </div>

@@ -1,0 +1,866 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertCircle,
+  BadgeCheck,
+  CalendarCheck,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  LoaderCircle,
+  LogIn,
+  MapPin,
+  RefreshCw,
+  Timer,
+  Video,
+  X,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  ApiError,
+  bookAppointment,
+  cancelAppointment,
+  createPaymentCheckoutSession,
+  dismissAppointment,
+  listDoctorAvailableSlots,
+  listMyAppointments,
+  type PatientAppointment,
+  type PublicDoctor,
+  type PublicDoctorSlot,
+} from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+
+function formatSlotDate(dateStr: string): string {
+  const parsed = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return dateStr;
+  }
+
+  return parsed.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const clamped = Math.max(0, totalSeconds);
+  const minutes = Math.floor(clamped / 60);
+  const seconds = clamped % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatExpiryTime(iso: string | null): string {
+  if (!iso) {
+    return "5 minutes";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "5 minutes";
+  }
+  return date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function computeRemainingSeconds(expiresAt: string | null): number {
+  if (!expiresAt) {
+    return 0;
+  }
+  const expiryMs = new Date(expiresAt).getTime();
+  if (!Number.isFinite(expiryMs)) {
+    return 0;
+  }
+  const diffMs = expiryMs - Date.now();
+  return Math.max(0, Math.ceil(diffMs / 1000));
+}
+
+function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function DoctorBookingModal({
+  doctor,
+  onClose,
+}: {
+  doctor: PublicDoctor;
+  onClose: () => void;
+}) {
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const userRole = session?.user?.role ?? null;
+  const isAuthenticatedPatient = Boolean(session?.user) && userRole === "USER";
+
+  const [slots, setSlots] = useState<PublicDoctorSlot[]>([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(true);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [slotsRefreshTick, setSlotsRefreshTick] = useState(0);
+
+  const [isBooking, setIsBooking] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [reservedAppointment, setReservedAppointment] =
+    useState<PatientAppointment | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
+  const [isCancellingReservation, setIsCancellingReservation] = useState(false);
+  const [isDismissingExpired, setIsDismissingExpired] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  const loadSlots = useCallback(() => {
+    setIsLoadingSlots(true);
+    setSlotsError(null);
+    setSlotsRefreshTick((tick) => tick + 1);
+  }, []);
+
+  useEffect(() => {
+    if (isSessionPending) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function fetchSlotsAndReservation() {
+      try {
+        const [items, myAppointments] = await Promise.all([
+          listDoctorAvailableSlots(doctor.id),
+          isAuthenticatedPatient ? listMyAppointments().catch(() => []) : Promise.resolve([]),
+        ]);
+        if (!cancelled) {
+          setSlots(items);
+          setSlotsError(null);
+          setSelectedSlotId((prev) =>
+            prev && items.some((s) => s.id === prev) ? prev : null,
+          );
+
+          if (isAuthenticatedPatient) {
+            const doctorAppointments = myAppointments.filter(
+              (apt) => apt.doctorId === doctor.id,
+            );
+            const activeHold = doctorAppointments.find(
+              (apt) =>
+                apt.status === "PENDING_PAYMENT" &&
+                computeRemainingSeconds(apt.expiresAt) > 0,
+            );
+            const latestExpired = !activeHold
+              ? doctorAppointments.find((apt) => apt.status === "EXPIRED")
+              : undefined;
+
+            const restored = activeHold ?? latestExpired ?? null;
+            if (restored) {
+              setReservedAppointment(restored);
+              setRemainingSeconds(
+                restored.status === "PENDING_PAYMENT"
+                  ? computeRemainingSeconds(restored.expiresAt)
+                  : 0,
+              );
+            }
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSlotsError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load available slots right now.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingSlots(false);
+        }
+      }
+    }
+
+    void fetchSlotsAndReservation();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [doctor.id, isAuthenticatedPatient, isSessionPending, slotsRefreshTick]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !isBooking &&
+        !isCreatingCheckout &&
+        !isCancellingReservation &&
+        !isDismissingExpired
+      ) {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [
+    isBooking,
+    isCancellingReservation,
+    isCreatingCheckout,
+    isDismissingExpired,
+    onClose,
+  ]);
+
+  useEffect(() => {
+    if (
+      !reservedAppointment?.expiresAt ||
+      reservedAppointment.status !== "PENDING_PAYMENT"
+    ) {
+      return;
+    }
+
+    let syncedOnExpiry = false;
+    const updateTimer = () => {
+      const secs = computeRemainingSeconds(reservedAppointment.expiresAt);
+      setRemainingSeconds(secs);
+      if (secs <= 0 && !syncedOnExpiry) {
+        syncedOnExpiry = true;
+        void loadSlots();
+      }
+    };
+
+    updateTimer();
+    const interval = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(interval);
+  }, [loadSlots, reservedAppointment]);
+
+  const selectedSlot =
+    slots.find((slot) => slot.id === selectedSlotId) ?? null;
+  const isHoldExpired =
+    reservedAppointment !== null &&
+    (reservedAppointment.status === "EXPIRED" || remainingSeconds <= 0);
+  const isSlotNoLongerAvailable =
+    isHoldExpired && reservedAppointment?.slotAvailable === false;
+
+  async function handleReserveSlot() {
+    if (!selectedSlot || isBooking || isSessionPending) {
+      return;
+    }
+
+    if (!session?.user) {
+      toast.error("Sign in required", {
+        description: "Please log in as a patient to reserve a consultation slot.",
+      });
+      return;
+    }
+
+    if (userRole !== "USER") {
+      toast.error("Patient account required", {
+        description: "Only patient accounts can book consultation appointments.",
+      });
+      return;
+    }
+
+    setBookingError(null);
+    setCheckoutError(null);
+    setIsBooking(true);
+
+    try {
+      const appointment = await bookAppointment(selectedSlot.id);
+      setReservedAppointment(appointment);
+      setRemainingSeconds(computeRemainingSeconds(appointment.expiresAt));
+      toast.success("Slot reserved for 5 minutes", {
+        description: "Complete payment before the hold expires.",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to reserve this slot right now.";
+      setBookingError(message);
+      toast.error("Could not reserve slot", { description: message });
+
+      if (error instanceof ApiError && error.status === 409) {
+        setSelectedSlotId(null);
+        void loadSlots();
+      }
+    } finally {
+      setIsBooking(false);
+    }
+  }
+
+  async function handleProceedToCheckout() {
+    if (!reservedAppointment || isCreatingCheckout) {
+      return;
+    }
+
+    setCheckoutError(null);
+    setIsCreatingCheckout(true);
+
+    try {
+      const result = await createPaymentCheckoutSession(
+        reservedAppointment.id,
+      );
+      if (result.appointment) {
+        setReservedAppointment(result.appointment);
+        setRemainingSeconds(
+          computeRemainingSeconds(result.appointment.expiresAt),
+        );
+      }
+      if (!isSafeHttpUrl(result.checkoutUrl)) {
+        throw new Error("Invalid Stripe Checkout redirect URL.");
+      }
+      window.location.assign(result.checkoutUrl);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to start Stripe Checkout right now.";
+      setCheckoutError(message);
+      toast.error("Checkout failed", { description: message });
+
+      if (error instanceof ApiError && error.status === 409) {
+        setRemainingSeconds(0);
+        setReservedAppointment((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: "EXPIRED",
+                slotAvailable: false,
+              }
+            : null,
+        );
+        loadSlots();
+      }
+      setIsCreatingCheckout(false);
+    }
+  }
+
+  async function handleCancelReservation() {
+    if (!reservedAppointment || isCancellingReservation || isCreatingCheckout) {
+      return;
+    }
+
+    setCheckoutError(null);
+    setIsCancellingReservation(true);
+    try {
+      await cancelAppointment(reservedAppointment.id);
+      toast.success("Reservation cancelled", {
+        description: "The consultation slot has been released.",
+      });
+      setReservedAppointment(null);
+      setRemainingSeconds(0);
+      setSelectedSlotId(null);
+      loadSlots();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to cancel this reservation.";
+      setCheckoutError(message);
+      toast.error("Cancellation failed", { description: message });
+      loadSlots();
+    } finally {
+      setIsCancellingReservation(false);
+    }
+  }
+
+  async function handleDismissExpired() {
+    if (!reservedAppointment || isDismissingExpired) {
+      return;
+    }
+
+    setIsDismissingExpired(true);
+    try {
+      await dismissAppointment(reservedAppointment.id);
+      handleResetExpiredReservation();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to dismiss this expired reservation.";
+      toast.error("Dismiss failed", { description: message });
+    } finally {
+      setIsDismissingExpired(false);
+    }
+  }
+
+  function handleResetExpiredReservation() {
+    setReservedAppointment(null);
+    setRemainingSeconds(0);
+    setBookingError(null);
+    setCheckoutError(null);
+    setSelectedSlotId(null);
+    void loadSlots();
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="doctor-slots-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+    >
+      <div
+        aria-hidden="true"
+        onClick={() =>
+          !isBooking && !isCreatingCheckout ? onClose() : undefined
+        }
+        className="bg-primary/40 fixed inset-0 backdrop-blur-xs"
+      />
+
+      <div className="border-border bg-card relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6">
+        {/* Modal Header */}
+        <div className="border-border flex items-start justify-between gap-3 border-b pb-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2
+                id="doctor-slots-modal-title"
+                className="font-heading text-primary truncate text-lg font-bold"
+              >
+                {doctor.name}
+              </h2>
+              {doctor.verified ? (
+                <span className="bg-secondary text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                  <BadgeCheck
+                    aria-hidden="true"
+                    className="text-accent size-3.5"
+                  />
+                  Verified
+                </span>
+              ) : null}
+            </div>
+            <p className="text-accent mt-0.5 text-xs font-semibold">
+              {doctor.department} · {doctor.clinicAffiliation}
+            </p>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              {doctor.specialtyTitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isBooking || isCreatingCheckout}
+            aria-label="Close available slots"
+            className="text-muted-foreground hover:bg-muted hover:text-primary shrink-0 rounded-lg p-1.5"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+
+        {/* Step 2: Active 5-Minute Hold & Stripe Checkout */}
+        {reservedAppointment ? (
+          <div className="mt-5 space-y-4">
+            <div
+              className={cn(
+                "relative rounded-2xl border p-4 sm:p-5",
+                isHoldExpired
+                  ? "border-destructive/30 bg-destructive/5"
+                  : "border-accent/30 bg-secondary/50",
+              )}
+            >
+              {isHoldExpired ? (
+                <button
+                  type="button"
+                  onClick={() => void handleDismissExpired()}
+                  disabled={isDismissingExpired || isCreatingCheckout}
+                  aria-label="Dismiss expired reservation"
+                  className="text-muted-foreground hover:bg-muted hover:text-primary absolute top-3 right-3 rounded-lg p-1"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              ) : null}
+
+              <div className="flex flex-col gap-3 pr-7 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  {isHoldExpired ? (
+                    <AlertCircle
+                      aria-hidden="true"
+                      className="text-destructive mt-0.5 size-5 shrink-0"
+                    />
+                  ) : (
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="text-accent mt-0.5 size-5 shrink-0"
+                    />
+                  )}
+                  <div>
+                    <p className="text-primary text-sm font-bold sm:text-base">
+                      {isSlotNoLongerAvailable
+                        ? "Slot No Longer Available"
+                        : isHoldExpired
+                          ? "Reservation Expired"
+                          : "Payment Pending"}
+                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                      Appointment ID:{" "}
+                      <span className="text-primary font-mono font-semibold">
+                        {reservedAppointment.id}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  aria-live="polite"
+                  className={cn(
+                    "inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-bold sm:self-auto",
+                    isHoldExpired
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-primary text-primary-foreground",
+                  )}
+                >
+                  <Timer aria-hidden="true" className="size-3.5" />
+                  {isSlotNoLongerAvailable
+                    ? "Booked by Another Patient"
+                    : isHoldExpired
+                      ? "Expired (00:00)"
+                      : `Hold expires in ${formatCountdown(remainingSeconds)}`}
+                </div>
+              </div>
+
+              <dl className="border-border mt-4 grid grid-cols-1 gap-2.5 border-t pt-3.5 text-xs sm:grid-cols-2 sm:text-sm">
+                <div>
+                  <dt className="text-muted-foreground text-xs">Date &amp; Time</dt>
+                  <dd className="text-primary mt-0.5 font-semibold">
+                    {formatSlotDate(reservedAppointment.date)} ·{" "}
+                    {reservedAppointment.startTime} – {reservedAppointment.endTime}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-xs">Mode &amp; Fee</dt>
+                  <dd className="text-primary mt-0.5 font-semibold">
+                    {reservedAppointment.mode === "ONLINE"
+                      ? "Online"
+                      : "In-Person"}{" "}
+                    ·{" "}
+                    {reservedAppointment.consultationFee.toLocaleString("en-US")}{" "}
+                    BDT
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-muted-foreground text-xs">Status Details</dt>
+                  <dd className="text-foreground mt-0.5 text-xs leading-relaxed">
+                    {isSlotNoLongerAvailable
+                      ? "Your reservation expired because payment was not completed in time. Another patient has now booked this slot, so you can no longer pay for this appointment. Please choose another available appointment slot."
+                      : isHoldExpired
+                        ? "Your payment was not completed within the 5-minute reservation period. Your reservation has expired, but this slot is still available. Another patient may book it at any time."
+                        : `Temporarily reserved until ${formatExpiryTime(reservedAppointment.expiresAt)}. Complete payment via Stripe Checkout to confirm your booking.`}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {checkoutError ? (
+              <div
+                role="alert"
+                className="border-destructive/30 bg-destructive/5 flex items-start gap-2 rounded-xl border p-3 text-xs text-destructive"
+              >
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>{checkoutError}</span>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              {isSlotNoLongerAvailable ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={handleResetExpiredReservation}
+                >
+                  <RefreshCw aria-hidden="true" className="size-4" />
+                  Choose Another Slot
+                </Button>
+              ) : isHoldExpired ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isCreatingCheckout}
+                    onClick={handleResetExpiredReservation}
+                  >
+                    <RefreshCw aria-hidden="true" className="size-4" />
+                    Select Another Slot
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={isCreatingCheckout}
+                    onClick={() => void handleProceedToCheckout()}
+                    className="gap-2"
+                  >
+                    {isCreatingCheckout ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <CreditCard aria-hidden="true" className="size-4" />
+                    )}
+                    {isCreatingCheckout
+                      ? "Checking Availability..."
+                      : "Pay Now — Check Availability"}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isCreatingCheckout || isCancellingReservation}
+                    onClick={() => void handleCancelReservation()}
+                    className="border-destructive/30 text-destructive hover:bg-destructive/10 gap-1.5"
+                  >
+                    {isCancellingReservation ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <XCircle aria-hidden="true" className="size-4" />
+                    )}
+                    Cancel Reservation
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={isCreatingCheckout || isCancellingReservation}
+                    onClick={() => void handleProceedToCheckout()}
+                    className="gap-2"
+                  >
+                    {isCreatingCheckout ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <CreditCard aria-hidden="true" className="size-4" />
+                    )}
+                    {isCreatingCheckout
+                      ? "Redirecting to Stripe..."
+                      : "Pay Now"}
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Step 1: Slot Selection */
+          <div className="mt-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-primary text-sm font-semibold">
+                Available Consultation Slots
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void loadSlots()}
+                disabled={isLoadingSlots || isBooking}
+                className="gap-1.5"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={cn(
+                    "size-3.5",
+                    isLoadingSlots && "animate-spin motion-reduce:animate-none",
+                  )}
+                />
+                Refresh
+              </Button>
+            </div>
+
+            {isLoadingSlots ? (
+              <div
+                role="status"
+                aria-label="Loading available slots"
+                className="space-y-2.5"
+              >
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="border-border bg-muted/40 h-20 animate-pulse rounded-xl border"
+                  />
+                ))}
+              </div>
+            ) : slotsError ? (
+              <div
+                role="alert"
+                className="border-destructive/30 bg-destructive/5 flex flex-col items-start justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-2 text-xs text-destructive sm:text-sm">
+                  <AlertCircle
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <span>{slotsError}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void loadSlots()}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : slots.length === 0 ? (
+              <div className="border-border bg-muted/30 rounded-xl border border-dashed p-6 text-center">
+                <CalendarClock
+                  aria-hidden="true"
+                  className="text-muted-foreground mx-auto size-8"
+                />
+                <p className="text-primary mt-2 text-sm font-semibold">
+                  No available slots right now
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  This specialist has no open future consultation slots at the
+                  moment. Please check back later.
+                </p>
+              </div>
+            ) : (
+              <div
+                role="radiogroup"
+                aria-label="Select a consultation slot"
+                className="space-y-2.5"
+              >
+                {slots.map((slot) => {
+                  const selected = selectedSlotId === slot.id;
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={isBooking}
+                      onClick={() => {
+                        setSelectedSlotId(slot.id);
+                        setBookingError(null);
+                      }}
+                      className={cn(
+                        "flex w-full flex-col gap-2 rounded-xl border p-3.5 text-left transition-colors sm:flex-row sm:items-center sm:justify-between",
+                        selected
+                          ? "border-primary bg-secondary/70 ring-ring/30 ring-2"
+                          : "border-border bg-background hover:border-accent/50 hover:bg-muted/40",
+                      )}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-primary text-sm font-bold">
+                            {formatSlotDate(slot.date)}
+                          </span>
+                          <span className="bg-secondary text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                            {slot.mode === "ONLINE" ? (
+                              <Video
+                                aria-hidden="true"
+                                className="text-accent size-3"
+                              />
+                            ) : (
+                              <MapPin
+                                aria-hidden="true"
+                                className="text-accent size-3"
+                              />
+                            )}
+                            {slot.mode === "ONLINE" ? "Online" : "In-Person"}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
+                          <Clock aria-hidden="true" className="size-3.5" />
+                          {slot.startTime} – {slot.endTime} ·{" "}
+                          {slot.clinicAffiliation}
+                        </p>
+                      </div>
+
+                      <span className="font-heading text-primary shrink-0 text-sm font-bold sm:text-base">
+                        {slot.consultationFee.toLocaleString("en-US")} BDT
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {bookingError ? (
+              <div
+                role="alert"
+                className="border-destructive/30 bg-destructive/5 flex items-start gap-2 rounded-xl border p-3 text-xs text-destructive"
+              >
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>{bookingError}</span>
+              </div>
+            ) : null}
+
+            {!isSessionPending && !session?.user ? (
+              <div className="border-border bg-secondary/50 flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-primary text-xs sm:text-sm">
+                  Sign in with a patient account to reserve a slot and proceed
+                  to payment.
+                </p>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ variant: "default", size: "sm" }),
+                    "shrink-0 gap-1.5",
+                  )}
+                >
+                  <LogIn aria-hidden="true" className="size-3.5" />
+                  Log In
+                </Link>
+              </div>
+            ) : !isSessionPending && session?.user && userRole !== "USER" ? (
+              <div className="border-amber-200 bg-amber-50 rounded-xl border p-3 text-xs text-amber-900">
+                You are signed in as{" "}
+                <span className="font-semibold">{userRole}</span>. Only patient
+                accounts (<span className="font-semibold">USER</span>) can book
+                consultation slots.
+              </div>
+            ) : null}
+
+            <div className="border-border flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isBooking}
+                onClick={onClose}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  !selectedSlot ||
+                  isBooking ||
+                  isLoadingSlots ||
+                  !isAuthenticatedPatient
+                }
+                onClick={() => void handleReserveSlot()}
+                className="gap-1.5"
+              >
+                {isBooking ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <CalendarCheck aria-hidden="true" className="size-4" />
+                )}
+                {isBooking ? "Reserving Slot..." : "Reserve Slot (5-Min Hold)"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

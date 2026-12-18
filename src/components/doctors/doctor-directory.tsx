@@ -7,6 +7,7 @@ import {
   AlertCircle,
   BadgeCheck,
   Building2,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+import { DoctorBookingModal } from "@/components/doctors/doctor-booking-modal";
 import { Button } from "@/components/ui/button";
 import {
   listApprovedDoctors,
@@ -110,7 +112,13 @@ function DoctorCardSkeleton() {
   );
 }
 
-function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
+function DoctorCard({
+  doctor,
+  onViewSlots,
+}: {
+  doctor: PublicDoctor;
+  onViewSlots: (doctor: PublicDoctor) => void;
+}) {
   return (
     <article className="border-border bg-card hover:border-accent/40 flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition-colors">
       <div>
@@ -164,13 +172,23 @@ function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
         </dl>
       </div>
 
-      <div className="border-border mt-5 flex items-center justify-between gap-3 border-t pt-4">
-        <span className="text-muted-foreground text-xs font-medium">
-          Consultation Fee
-        </span>
-        <span className="font-heading text-primary text-base font-bold">
-          {doctor.consultationFee.toLocaleString("en-US")} BDT
-        </span>
+      <div className="border-border mt-5 space-y-3 border-t pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground text-xs font-medium">
+            Consultation Fee
+          </span>
+          <span className="font-heading text-primary text-base font-bold">
+            {doctor.consultationFee.toLocaleString("en-US")} BDT
+          </span>
+        </div>
+        <Button
+          type="button"
+          onClick={() => onViewSlots(doctor)}
+          className="w-full gap-1.5"
+        >
+          <CalendarClock aria-hidden="true" className="size-4" />
+          View Available Slots
+        </Button>
       </div>
     </article>
   );
@@ -195,6 +213,9 @@ export function DoctorDirectory() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [selectedDoctor, setSelectedDoctor] = useState<PublicDoctor | null>(
+    null,
+  );
 
   const updateQueryParams = useCallback(
     (updates: {
@@ -564,7 +585,11 @@ export function DoctorDirectory() {
           <>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {doctors.map((doctor) => (
-                <DoctorCard key={doctor.id} doctor={doctor} />
+                <DoctorCard
+                  key={doctor.id}
+                  doctor={doctor}
+                  onViewSlots={setSelectedDoctor}
+                />
               ))}
             </div>
 
@@ -622,6 +647,13 @@ export function DoctorDirectory() {
           </>
         )}
       </div>
+
+      {selectedDoctor ? (
+        <DoctorBookingModal
+          doctor={selectedDoctor}
+          onClose={() => setSelectedDoctor(null)}
+        />
+      ) : null}
     </section>
   );
 }

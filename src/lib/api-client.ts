@@ -121,6 +121,81 @@ export interface CreateDoctorSlotInput {
 
 export type UpdateDoctorSlotInput = Partial<CreateDoctorSlotInput>;
 
+export interface PublicDoctorSlot {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  clinicAffiliation: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+}
+
+export type AppointmentStatus =
+  | "PENDING_PAYMENT"
+  | "PENDING"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED";
+
+export interface PatientAppointment {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  slotId: string;
+  doctorName: string;
+  doctorImage?: string | null;
+  doctorSpecialty?: string | null;
+  doctorDepartment?: string | null;
+  patientName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+  status: AppointmentStatus;
+  slotAvailable?: boolean | null;
+  expiresAt: string | null;
+  cancelledAt: string | null;
+  dismissedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  amount: number;
+  currency: string;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId: string | null;
+  status: "PENDING" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED";
+  refundStatus: "NONE" | "PENDING" | "SUCCEEDED" | "FAILED";
+  stripeRefundId: string | null;
+  refundReason: string | null;
+  transactionRef: string | null;
+  paidAt: string | null;
+  refundedAt: string | null;
+  dismissedAt?: string | null;
+  doctorName?: string | null;
+  appointmentDate?: string | null;
+  appointmentStartTime?: string | null;
+  appointmentEndTime?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CheckoutSessionResult {
+  checkoutUrl: string;
+  payment: PaymentRecord;
+  appointment: PatientAppointment;
+}
+
 async function parseApiResponse<T>(response: Response): Promise<T> {
   let payload: ApiEnvelope<T> | null = null;
   try {
@@ -282,4 +357,77 @@ export async function deleteDoctorSlot(
     `/slots/${encodeURIComponent(slotId)}`,
     { method: "DELETE" },
   );
+}
+
+export async function listDoctorAvailableSlots(
+  doctorId: string,
+): Promise<PublicDoctorSlot[]> {
+  const data = await fetchPublicApi<{ slots: PublicDoctorSlot[] }>(
+    `/doctors/${encodeURIComponent(doctorId)}/slots`,
+  );
+  return data.slots;
+}
+
+export async function bookAppointment(
+  slotId: string,
+): Promise<PatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: PatientAppointment }>(
+    "/appointments",
+    {
+      method: "POST",
+      body: JSON.stringify({ slotId }),
+    },
+  );
+  return data.appointment;
+}
+
+export async function createPaymentCheckoutSession(
+  appointmentId: string,
+): Promise<CheckoutSessionResult> {
+  return fetchExpressApi<CheckoutSessionResult>("/payments/checkout", {
+    method: "POST",
+    body: JSON.stringify({ appointmentId }),
+  });
+}
+
+export async function listMyAppointments(): Promise<PatientAppointment[]> {
+  const data = await fetchExpressApi<{ appointments: PatientAppointment[] }>(
+    "/appointments/my",
+  );
+  return data.appointments;
+}
+
+export async function cancelAppointment(
+  appointmentId: string,
+): Promise<PatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: PatientAppointment }>(
+    `/appointments/${encodeURIComponent(appointmentId)}/cancel`,
+    { method: "PATCH" },
+  );
+  return data.appointment;
+}
+
+export async function dismissAppointment(
+  appointmentId: string,
+): Promise<PatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: PatientAppointment }>(
+    `/appointments/${encodeURIComponent(appointmentId)}/dismiss`,
+    { method: "PATCH" },
+  );
+  return data.appointment;
+}
+
+export async function listMyPayments(): Promise<PaymentRecord[]> {
+  const data = await fetchExpressApi<{ payments: PaymentRecord[] }>(
+    "/payments/my",
+  );
+  return data.payments;
+}
+
+export async function dismissPayment(paymentId: string): Promise<PaymentRecord> {
+  const data = await fetchExpressApi<{ payment: PaymentRecord }>(
+    `/payments/${encodeURIComponent(paymentId)}/dismiss`,
+    { method: "PATCH" },
+  );
+  return data.payment;
 }

@@ -18,6 +18,7 @@ export function CareNestLogo({ className, onClick }: CareNestLogoProps) {
         className,
       )}
     >
+      {/* Logo SVG Icon */}
       <svg
         viewBox="0 0 1024 1024"
         aria-hidden="true"
@@ -51,9 +52,16 @@ export function CareNestLogo({ className, onClick }: CareNestLogoProps) {
         />
         <circle cx="721" cy="547" r="27" fill="#fff" />
       </svg>
-      <span className="font-heading text-xl font-bold tracking-tight text-primary">
-        Care<span className="text-accent">Nest</span>
-      </span>
+
+      {/* Text Container with Brand Name & Tagline */}
+      <div className="flex flex-col leading-none">
+        <span className="font-heading text-xl font-bold tracking-tight text-primary">
+          Care<span className="text-accent">Nest</span>
+        </span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 mt-0.5">
+          Healthcare Services
+        </span>
+      </div>
     </Link>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { DoctorDirectory } from "@/components/doctors/doctor-directory";
 
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function DoctorsPage() {
-  return <DoctorDirectory />;
+  return (
+    <Suspense fallback={null}>
+      <DoctorDirectory />
+    </Suspense>
+  );
 }

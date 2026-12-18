@@ -55,6 +55,27 @@ export interface PublicDoctor {
   verified: boolean;
 }
 
+export interface DoctorsPaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface DoctorsListQuery {
+  search?: string;
+  department?: string;
+  city?: string;
+  page?: number;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface PaginatedDoctorsResponse {
+  doctors: PublicDoctor[];
+  pagination: DoctorsPaginationMeta;
+}
+
 async function parseApiResponse<T>(response: Response): Promise<T> {
   let payload: ApiEnvelope<T> | null = null;
   try {
@@ -110,9 +131,37 @@ async function fetchExpressApi<T>(
   return parseApiResponse<T>(response);
 }
 
-export async function listApprovedDoctors(): Promise<PublicDoctor[]> {
-  const data = await fetchPublicApi<{ doctors: PublicDoctor[] }>("/doctors");
-  return data.doctors;
+export async function listApprovedDoctors(
+  query: DoctorsListQuery = {},
+): Promise<PaginatedDoctorsResponse> {
+  const params = new URLSearchParams();
+
+  if (query.search?.trim()) {
+    params.set("search", query.search.trim());
+  }
+  if (query.department?.trim()) {
+    params.set("department", query.department.trim());
+  }
+  if (query.city?.trim()) {
+    params.set("city", query.city.trim());
+  }
+  if (query.page && query.page >= 1) {
+    params.set("page", String(query.page));
+  }
+  if (query.limit && query.limit >= 1) {
+    params.set("limit", String(query.limit));
+  }
+
+  const queryString = params.toString();
+  const path = queryString ? `/doctors?${queryString}` : "/doctors";
+  const data = await fetchPublicApi<PaginatedDoctorsResponse>(path, {
+    ...(query.signal ? { signal: query.signal } : {}),
+  });
+
+  return {
+    doctors: data.doctors,
+    pagination: data.pagination,
+  };
 }
 
 export async function listDoctorApplications(

@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Star,
   Stethoscope,
   X,
 } from "lucide-react";
@@ -148,6 +149,28 @@ function DoctorCard({
             <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-5 sm:text-sm">
               {doctor.specialtyTitle}
             </p>
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+              {doctor.reviewCount &&
+              doctor.reviewCount > 0 &&
+              doctor.averageRating != null ? (
+                <span className="text-primary inline-flex items-center gap-1 font-semibold">
+                  <Star
+                    aria-hidden="true"
+                    className="size-3.5 fill-amber-400 text-amber-500"
+                  />
+                  {doctor.averageRating.toFixed(1)}
+                  <span className="text-muted-foreground font-normal">
+                    ({doctor.reviewCount}{" "}
+                    {doctor.reviewCount === 1 ? "review" : "reviews"})
+                  </span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground inline-flex items-center gap-1">
+                  <Star aria-hidden="true" className="size-3.5" />
+                  No reviews yet
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

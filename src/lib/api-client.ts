@@ -71,6 +71,8 @@ export interface PublicDoctor {
   city: string;
   consultationFee: number;
   verified: boolean;
+  averageRating?: number | null;
+  reviewCount?: number;
 }
 
 export interface DoctorsPaginationMeta {
@@ -137,9 +139,12 @@ export type AppointmentStatus =
   | "PENDING_PAYMENT"
   | "PENDING"
   | "CONFIRMED"
+  | "IN_PROGRESS"
   | "COMPLETED"
   | "CANCELLED"
   | "EXPIRED";
+
+export type AttendanceStatus = "NOT_MARKED" | "PRESENT" | "ABSENT";
 
 export interface MedicalReportFile {
   fileId: string;
@@ -202,6 +207,9 @@ export interface PatientAppointment {
   expiresAt: string | null;
   cancelledAt: string | null;
   dismissedAt?: string | null;
+  patientRating?: number | null;
+  patientReview?: string | null;
+  reviewedAt?: string | null;
   medicalDetails?: AppointmentMedicalDetails | null;
   createdAt: string;
   updatedAt: string;
@@ -225,9 +233,12 @@ export interface PaymentRecord {
   refundedAt: string | null;
   dismissedAt?: string | null;
   doctorName?: string | null;
+  patientName?: string | null;
   appointmentDate?: string | null;
   appointmentStartTime?: string | null;
   appointmentEndTime?: string | null;
+  appointmentMode?: string | null;
+  paymentMethod?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -509,6 +520,10 @@ export interface DoctorPatientAppointment {
   consultationFee: number;
   mode: SlotMode;
   status: AppointmentStatus;
+  attendanceStatus?: AttendanceStatus;
+  attendanceMarkedAt?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
   expiresAt: string | null;
   cancelledAt: string | null;
   medicalDetails: AppointmentMedicalDetails | null;
@@ -707,4 +722,112 @@ export async function getConsultationNoteFileSignedUrl(
   return fetchExpressApi<AppointmentReportSignedUrlResult>(
     `/consultation-notes/${encodeURIComponent(noteId)}/file`,
   );
+}
+
+export async function markDoctorAppointmentAttendance(
+  appointmentId: string,
+  attendanceStatus: "PRESENT" | "ABSENT",
+): Promise<DoctorPatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: DoctorPatientAppointment }>(
+    `/appointments/${encodeURIComponent(appointmentId)}/attendance`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ attendanceStatus }),
+    },
+  );
+  return data.appointment;
+}
+
+export async function updateDoctorAppointmentStatus(
+  appointmentId: string,
+  status: "IN_PROGRESS" | "COMPLETED",
+): Promise<DoctorPatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: DoctorPatientAppointment }>(
+    `/appointments/${encodeURIComponent(appointmentId)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+  return data.appointment;
+}
+
+export interface MonthlyOperatorStat {
+  month: string;
+  appointmentCount: number;
+  completedCount: number;
+  revenue: number;
+  paidTransactions: number;
+}
+
+export interface PatientPaymentDetail {
+  paymentId: string;
+  appointmentId: string;
+  patientId: string;
+  patientName: string;
+  amount: number;
+  currency: string;
+  paidAt: string;
+  appointmentDate: string;
+  appointmentStartTime: string;
+  appointmentEndTime: string;
+  appointmentMode: string;
+  transactionRef: string | null;
+}
+
+export interface OperatorAnalytics {
+  totalAppointments: number;
+  todayAppointments: number;
+  uniquePatients: number;
+  completedAppointments: number;
+  inProgressAppointments: number;
+  confirmedAppointments: number;
+  cancelledAppointments: number;
+  totalRevenue: number;
+  paidTransactions: number;
+  currency: string;
+  averageRating: number | null;
+  ratingCount: number;
+  monthlyStats: MonthlyOperatorStat[];
+  patientPayments: PatientPaymentDetail[];
+}
+
+export async function getOperatorAnalytics(): Promise<OperatorAnalytics> {
+  const data = await fetchExpressApi<{ analytics: OperatorAnalytics }>(
+    "/analytics/operator",
+  );
+  return data.analytics;
+}
+
+export async function listDoctorPayments(query: {
+  page?: number;
+  limit?: number;
+  status?: string;
+} = {}): Promise<{
+  payments: PaymentRecord[];
+  pagination: DoctorsPaginationMeta;
+}> {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.status?.trim()) params.set("status", query.status.trim());
+  const qs = params.toString();
+  return fetchExpressApi<{
+    payments: PaymentRecord[];
+    pagination: DoctorsPaginationMeta;
+  }>(qs ? `/payments/doctor/my?${qs}` : "/payments/doctor/my");
+}
+
+export async function submitAppointmentReview(
+  appointmentId: string,
+  input: { rating: number; review?: string | null },
+): Promise<PatientAppointment> {
+  const data = await fetchExpressApi<{ appointment: PatientAppointment }>(
+    `/appointments/${encodeURIComponent(appointmentId)}/review`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+  return data.appointment;
 }

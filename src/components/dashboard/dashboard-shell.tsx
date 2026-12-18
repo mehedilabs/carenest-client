@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
+  BarChart3,
   CalendarCheck,
   CalendarClock,
   ClipboardList,
@@ -124,6 +125,12 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
       href: "/dashboard/operator?section=payments",
       sectionKey: "payments",
       icon: CreditCard,
+    },
+    {
+      label: "Analytics & Earnings",
+      href: "/dashboard/operator?section=analytics",
+      sectionKey: "analytics",
+      icon: BarChart3,
     },
     {
       label: "Prescriptions",

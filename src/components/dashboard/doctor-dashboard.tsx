@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -7,9 +8,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
-  ClipboardList,
   Clock,
-  CreditCard,
   Stethoscope,
   UserRound,
   Users,
@@ -21,114 +20,22 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
+import { DoctorAnalyticsPanel } from "@/components/dashboard/doctor-analytics-panel";
+import { DoctorAppointmentsManager } from "@/components/dashboard/doctor-appointments-manager";
 import { DoctorNotesManager } from "@/components/dashboard/doctor-notes-manager";
 import { DoctorPatientRecords } from "@/components/dashboard/doctor-patient-records";
+import { DoctorPaymentsPanel } from "@/components/dashboard/doctor-payments-panel";
 import { DoctorPrescriptionsManager } from "@/components/dashboard/doctor-prescriptions-manager";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  getOperatorAnalytics,
+  listDoctorAppointments,
+  type AppointmentStatus,
+  type DoctorPatientAppointment,
+  type OperatorAnalytics,
+} from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-
-interface DoctorAppointment {
-  id: string;
-  patient: string;
-  visitType: string;
-  dateTime: string;
-  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
-  tone: BadgeTone;
-}
-
-const TODAY_SCHEDULE = [
-  {
-    slot: "09:30 AM – 10:00 AM",
-    patient: "Amina Rahman",
-    type: "Video Consultation",
-    status: "Completed" as const,
-    tone: "completed" as BadgeTone,
-  },
-  {
-    slot: "10:30 AM – 11:00 AM",
-    patient: "Kamrul Hasan",
-    type: "Follow-up Review",
-    status: "Confirmed" as const,
-    tone: "confirmed" as BadgeTone,
-  },
-  {
-    slot: "11:30 AM – 12:00 PM",
-    patient: "Sadia Afrin",
-    type: "Video Consultation",
-    status: "Pending" as const,
-    tone: "pending" as BadgeTone,
-  },
-  {
-    slot: "02:30 PM – 03:00 PM",
-    patient: "Mahmudul Karim",
-    type: "Initial Screening",
-    status: "Confirmed" as const,
-    tone: "confirmed" as BadgeTone,
-  },
-];
-
-const RECENT_APPOINTMENTS: DoctorAppointment[] = [
-  {
-    id: "APT-3104",
-    patient: "Kamrul Hasan",
-    visitType: "Cardiology Follow-up · Video",
-    dateTime: "Today · 10:30 AM",
-    status: "Confirmed",
-    tone: "confirmed",
-  },
-  {
-    id: "APT-3102",
-    patient: "Sadia Afrin",
-    visitType: "Blood Pressure Review · Video",
-    dateTime: "Today · 11:30 AM",
-    status: "Pending",
-    tone: "pending",
-  },
-  {
-    id: "APT-3098",
-    patient: "Amina Rahman",
-    visitType: "Routine Checkup · Video",
-    dateTime: "Today · 09:30 AM",
-    status: "Completed",
-    tone: "completed",
-  },
-  {
-    id: "APT-3089",
-    patient: "Nabil Hossain",
-    visitType: "Lab Report Consultation",
-    dateTime: "Yesterday · 04:00 PM",
-    status: "Cancelled",
-    tone: "cancelled",
-  },
-];
-
-const PATIENT_QUEUE = [
-  {
-    token: "#Q-01",
-    patient: "Kamrul Hasan",
-    waitNote: "Next in queue · 10:30 AM",
-    reason: "Follow-up ECG & medication check",
-    status: "Ready",
-    tone: "confirmed" as BadgeTone,
-  },
-  {
-    token: "#Q-02",
-    patient: "Sadia Afrin",
-    waitNote: "Scheduled · 11:30 AM",
-    reason: "Hypertension consultation",
-    status: "Waiting",
-    tone: "pending" as BadgeTone,
-  },
-  {
-    token: "#Q-03",
-    patient: "Mahmudul Karim",
-    waitNote: "Scheduled · 02:30 PM",
-    reason: "New specialist referral",
-    status: "Waiting",
-    tone: "pending" as BadgeTone,
-  },
-];
 
 type DoctorSection =
   | "overview"
@@ -136,6 +43,7 @@ type DoctorSection =
   | "appointments"
   | "queue"
   | "payments"
+  | "analytics"
   | "prescriptions"
   | "notes"
   | "profile";
@@ -146,12 +54,33 @@ function resolveDoctorSection(raw: string | null): DoctorSection {
     case "appointments":
     case "queue":
     case "payments":
+    case "analytics":
     case "prescriptions":
     case "notes":
     case "profile":
       return raw;
     default:
       return "overview";
+  }
+}
+
+function getStatusBadgeMeta(status: AppointmentStatus): {
+  label: string;
+  tone: BadgeTone;
+} {
+  switch (status) {
+    case "CONFIRMED":
+      return { label: "Confirmed", tone: "confirmed" };
+    case "IN_PROGRESS":
+      return { label: "In Progress", tone: "confirmed" };
+    case "COMPLETED":
+      return { label: "Completed", tone: "completed" };
+    case "CANCELLED":
+      return { label: "Cancelled", tone: "cancelled" };
+    case "EXPIRED":
+      return { label: "Expired", tone: "cancelled" };
+    default:
+      return { label: "Pending", tone: "pending" };
   }
 }
 
@@ -166,6 +95,52 @@ export function DoctorDashboard({
 }) {
   const searchParams = useSearchParams();
   const activeSection = resolveDoctorSection(searchParams.get("section"));
+
+  const [analytics, setAnalytics] = useState<OperatorAnalytics | null>(null);
+  const [recentAppointments, setRecentAppointments] = useState<
+    DoctorPatientAppointment[]
+  >([]);
+  const [isOverviewLoading, setIsOverviewLoading] = useState(
+    operatorVerified &&
+      (activeSection === "overview" || activeSection === "payments"),
+  );
+
+  useEffect(() => {
+    if (
+      !operatorVerified ||
+      (activeSection !== "overview" && activeSection !== "payments")
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    async function loadSummary() {
+      setIsOverviewLoading(true);
+      try {
+        const [analyticsRes, appointmentsRes] = await Promise.all([
+          getOperatorAnalytics(),
+          activeSection === "overview"
+            ? listDoctorAppointments({ page: 1, limit: 5 })
+            : Promise.resolve(null),
+        ]);
+        if (!cancelled) {
+          setAnalytics(analyticsRes);
+          if (appointmentsRes) {
+            setRecentAppointments(appointmentsRes.appointments);
+          }
+        }
+      } catch {
+        // Overview degrades gracefully if backend is temporarily unreachable
+      } finally {
+        if (!cancelled) setIsOverviewLoading(false);
+      }
+    }
+
+    void loadSummary();
+    return () => {
+      cancelled = true;
+    };
+  }, [operatorVerified, activeSection]);
 
   const verificationBanner = !operatorVerified ? (
     <div
@@ -207,45 +182,6 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="queue"
-          title="Patient Queue"
-          description="Patients waiting for consultation"
-          action={
-            <ClipboardList
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="space-y-3">
-            {PATIENT_QUEUE.map((entry) => (
-              <div
-                key={entry.token}
-                className="border-border bg-muted/40 flex items-start justify-between gap-3 rounded-xl border p-3.5"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="bg-secondary text-primary shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold">
-                    {entry.token}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-primary truncate text-sm font-semibold">
-                      {entry.patient}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {entry.reason}
-                    </p>
-                    <p className="text-muted-foreground mt-1 text-[11px] font-medium">
-                      {entry.waitNote}
-                    </p>
-                  </div>
-                </div>
-                <StatusBadge label={entry.status} tone={entry.tone} />
-              </div>
-            ))}
-          </div>
-        </SectionCard>
-
         <DoctorPatientRecords operatorVerified={operatorVerified} />
       </div>
     );
@@ -255,42 +191,16 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="appointments"
-          title="Appointments"
-          description="Your scheduled consultations and booking statuses"
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <thead>
-                <tr className="border-border text-muted-foreground border-b text-xs font-semibold uppercase">
-                  <th className="py-2.5 pr-3">Patient</th>
-                  <th className="py-2.5 pr-3">Visit Type</th>
-                  <th className="py-2.5 pr-3">Date &amp; Time</th>
-                  <th className="py-2.5 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
-                {RECENT_APPOINTMENTS.map((item) => (
-                  <tr key={item.id}>
-                    <td className="text-primary py-3 pr-3 font-semibold">
-                      {item.patient}
-                    </td>
-                    <td className="text-muted-foreground py-3 pr-3 text-xs sm:text-sm">
-                      {item.visitType}
-                    </td>
-                    <td className="text-foreground py-3 pr-3 text-xs sm:text-sm">
-                      {item.dateTime}
-                    </td>
-                    <td className="py-3 text-right">
-                      <StatusBadge label={item.status} tone={item.tone} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </SectionCard>
+        <DoctorAppointmentsManager operatorVerified={operatorVerified} />
+      </div>
+    );
+  }
+
+  if (activeSection === "analytics") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <DoctorAnalyticsPanel operatorVerified={operatorVerified} />
       </div>
     );
   }
@@ -299,31 +209,7 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="payments"
-          title="Payments & Earnings"
-          description="Consultation fee settlements and transaction overview"
-          action={
-            <CreditCard
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
-            <CreditCard
-              aria-hidden="true"
-              className="text-muted-foreground mx-auto size-8"
-            />
-            <p className="text-primary mt-2 text-sm font-semibold">
-              Doctor payment &amp; payout details
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Completed consultation payments and payout summaries will appear
-              here.
-            </p>
-          </div>
-        </SectionCard>
+        <DoctorPaymentsPanel operatorVerified={operatorVerified} />
       </div>
     );
   }
@@ -425,8 +311,8 @@ export function DoctorDashboard({
               Welcome, {userName}
             </h1>
             <p className="text-muted-foreground mt-1 text-sm">
-              Review your consultation summary and today&apos;s schedule
-              activity.
+              Review your live consultation summary, scheduled visits, and
+              earnings.
             </p>
           </div>
           <div className="bg-secondary/70 border-border rounded-xl border px-4 py-3 text-xs sm:text-right">
@@ -442,56 +328,93 @@ export function DoctorDashboard({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryCard
           title="Total Appointments"
-          value="148"
-          subtitle="All scheduled & completed visits"
+          value={
+            isOverviewLoading && !analytics
+              ? "..."
+              : String(analytics?.totalAppointments ?? 0)
+          }
+          subtitle={`${analytics?.completedAppointments ?? 0} completed · ${analytics?.confirmedAppointments ?? 0} confirmed`}
           icon={CalendarCheck}
         />
         <SummaryCard
           title="Today's Appointments"
-          value="6"
-          subtitle="4 video · 2 clinic consultations"
+          value={
+            isOverviewLoading && !analytics
+              ? "..."
+              : String(analytics?.todayAppointments ?? 0)
+          }
+          subtitle="Scheduled for today (Asia/Dhaka)"
           icon={CalendarClock}
           tone="accent"
         />
         <SummaryCard
-          title="Total Patients"
-          value="94"
-          subtitle="Active patients under care"
+          title="Total Revenue"
+          value={
+            isOverviewLoading && !analytics
+              ? "..."
+              : `${(analytics?.totalRevenue ?? 0).toLocaleString()} ${analytics?.currency ?? "BDT"}`
+          }
+          subtitle={`${analytics?.uniquePatients ?? 0} unique patients`}
           icon={Users}
         />
       </div>
 
-      {/* Today's Schedule Preview + Quick Links */}
+      {/* Recent Scheduled Consultations Preview */}
       <SectionCard
-        title="Today's Schedule Preview"
-        description="Upcoming consultation slots for today"
+        title="Recent Scheduled Consultations"
+        description="Latest patient bookings assigned to your clinic schedule"
         action={
           <Link
-            href="/dashboard/operator?section=schedule"
+            href="/dashboard/operator?section=appointments"
             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
-            Manage Schedule
+            Manage Appointments
           </Link>
         }
       >
-        <div className="space-y-3">
-          {TODAY_SCHEDULE.map((item) => (
-            <div
-              key={item.slot}
-              className="border-border bg-muted/40 flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="text-primary text-sm font-semibold">
-                  {item.slot}
-                </p>
-                <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
-                  {item.patient} · {item.type}
-                </p>
-              </div>
-              <StatusBadge label={item.status} tone={item.tone} />
-            </div>
-          ))}
-        </div>
+        {!operatorVerified ? (
+          <p className="text-muted-foreground text-xs">
+            Scheduled consultations will appear here once your specialist
+            profile is approved.
+          </p>
+        ) : isOverviewLoading && recentAppointments.length === 0 ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="bg-muted h-16 animate-pulse rounded-xl"
+              />
+            ))}
+          </div>
+        ) : recentAppointments.length === 0 ? (
+          <p className="text-muted-foreground text-xs">
+            No patient appointments scheduled yet. Publish slots in Manage
+            Schedule to accept bookings.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {recentAppointments.map((item) => {
+              const badge = getStatusBadgeMeta(item.status);
+              return (
+                <div
+                  key={item.id}
+                  className="border-border bg-muted/40 flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="text-primary text-sm font-semibold">
+                      {item.patientName}
+                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
+                      {item.date} · {item.startTime} – {item.endTime} ·{" "}
+                      {item.mode === "ONLINE" ? "Online" : "In-Person"}
+                    </p>
+                  </div>
+                  <StatusBadge label={badge.label} tone={badge.tone} />
+                </div>
+              );
+            })}
+          </div>
+        )}
       </SectionCard>
     </div>
   );

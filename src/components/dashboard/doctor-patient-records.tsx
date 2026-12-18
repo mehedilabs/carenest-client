@@ -23,20 +23,19 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  SectionCard,
-  StatusBadge,
-  type BadgeTone,
-} from "@/components/dashboard/dashboard-ui";
+import { SectionCard, StatusBadge, type BadgeTone } from "@/components/dashboard/dashboard-ui";
+import { WritePrescriptionModal } from "@/components/dashboard/write-prescription-modal";
 import { Button } from "@/components/ui/button";
 import {
   ApiError,
   getAppointmentReportSignedUrl,
   listDoctorAppointments,
+  listDoctorPrescriptions,
   type AppointmentStatus,
   type DoctorPatientAppointment,
   type DoctorsPaginationMeta,
   type MedicalReportFile,
+  type PrescriptionRecord,
 } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +75,8 @@ function getStatusBadge(status: AppointmentStatus): {
   switch (status) {
     case "CONFIRMED":
       return { label: "Confirmed", tone: "confirmed" };
+    case "IN_PROGRESS":
+      return { label: "In Progress", tone: "confirmed" };
     case "COMPLETED":
       return { label: "Completed", tone: "completed" };
     case "CANCELLED":
@@ -117,6 +118,11 @@ export function DoctorPatientRecords({
 
   const [selectedAppointment, setSelectedAppointment] =
     useState<DoctorPatientAppointment | null>(null);
+  const [prescriptionsByAppointment, setPrescriptionsByAppointment] = useState<
+    Record<string, PrescriptionRecord>
+  >({});
+  const [rxModalAppointment, setRxModalAppointment] =
+    useState<DoctorPatientAppointment | null>(null);
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<{
     fileId: string;
@@ -142,16 +148,24 @@ export function DoctorPatientRecords({
       setIsUnauthorized(false);
 
       try {
-        const result = await listDoctorAppointments({
-          page,
-          limit: PAGE_LIMIT,
-          ...(statusFilter
-            ? { status: statusFilter as AppointmentStatus }
-            : {}),
-        });
+        const [result, rxList] = await Promise.all([
+          listDoctorAppointments({
+            page,
+            limit: PAGE_LIMIT,
+            ...(statusFilter
+              ? { status: statusFilter as AppointmentStatus }
+              : {}),
+          }),
+          listDoctorPrescriptions().catch(() => [] as PrescriptionRecord[]),
+        ]);
         if (!cancelled) {
           setAppointments(result.appointments);
           setPagination(result.pagination);
+          const rxMap: Record<string, PrescriptionRecord> = {};
+          for (const rx of rxList) {
+            rxMap[rx.appointmentId] = rx;
+          }
+          setPrescriptionsByAppointment(rxMap);
         }
       } catch (error) {
         if (!cancelled) {
@@ -254,6 +268,7 @@ export function DoctorPatientRecords({
             >
               <option value="">All Statuses</option>
               <option value="CONFIRMED">Confirmed</option>
+              <option value="IN_PROGRESS">In Progress</option>
               <option value="PENDING_PAYMENT">Pending Payment</option>
               <option value="COMPLETED">Completed</option>
               <option value="CANCELLED">Cancelled</option>
@@ -803,7 +818,27 @@ export function DoctorPatientRecords({
               )}
             </div>
 
-            <div className="border-border mt-5 flex justify-end border-t pt-4">
+            <div className="border-border mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+              {selectedAppointment.status === "COMPLETED" ? (
+                <Button
+                  type="button"
+                  onClick={() => setRxModalAppointment(selectedAppointment)}
+                  className="gap-1.5"
+                >
+                  <FileText aria-hidden="true" className="size-4" />
+                  {prescriptionsByAppointment[selectedAppointment.id]
+                    ? "Update Prescription"
+                    : "Write Prescription"}
+                </Button>
+              ) : selectedAppointment.status === "CONFIRMED" ||
+                selectedAppointment.status === "IN_PROGRESS" ||
+                selectedAppointment.status === "PENDING" ? (
+                <p className="text-muted-foreground text-xs">
+                  Complete this appointment in Appointments to write a prescription.
+                </p>
+              ) : (
+                <span />
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -817,6 +852,27 @@ export function DoctorPatientRecords({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {rxModalAppointment ? (
+        <WritePrescriptionModal
+          appointmentId={rxModalAppointment.id}
+          patientName={rxModalAppointment.patientName}
+          appointmentDate={rxModalAppointment.date}
+          appointmentStartTime={rxModalAppointment.startTime}
+          appointmentEndTime={rxModalAppointment.endTime}
+          existingPrescription={
+            prescriptionsByAppointment[rxModalAppointment.id] ?? null
+          }
+          onClose={() => setRxModalAppointment(null)}
+          onSaved={(savedRx) => {
+            setPrescriptionsByAppointment((prev) => ({
+              ...prev,
+              [savedRx.appointmentId]: savedRx,
+            }));
+            setRxModalAppointment(null);
+          }}
+        />
       ) : null}
     </SectionCard>
   );

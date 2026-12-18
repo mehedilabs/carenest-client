@@ -15,6 +15,7 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  Star,
   Stethoscope,
   Timer,
   UserRound,
@@ -41,6 +42,7 @@ import {
   dismissPayment,
   listMyAppointments,
   listMyPayments,
+  submitAppointmentReview,
   type PatientAppointment,
   type PaymentRecord,
 } from "@/lib/api-client";
@@ -143,6 +145,19 @@ function getAppointmentPresentation(
       label: "Confirmed",
       tone: "confirmed",
       explanation: "Payment succeeded and your consultation is confirmed.",
+      isActiveHold: false,
+      isExpiredAvailable: false,
+      isSlotUnavailable: false,
+      canDismiss: false,
+      remainingSeconds: 0,
+    };
+  }
+
+  if (apt.status === "IN_PROGRESS") {
+    return {
+      label: "In Progress",
+      tone: "confirmed",
+      explanation: "Your consultation is currently in progress with the doctor.",
       isActiveHold: false,
       isExpiredAvailable: false,
       isSlotUnavailable: false,
@@ -334,6 +349,12 @@ export function PatientDashboard({
   const [dismissingPaymentId, setDismissingPaymentId] = useState<string | null>(
     null,
   );
+  const [reviewingAppointmentId, setReviewingAppointmentId] = useState<
+    string | null
+  >(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewText, setReviewText] = useState<string>("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const expirySyncedIdsRef = useRef<Set<string>>(new Set());
 
@@ -592,6 +613,34 @@ export function PatientDashboard({
     });
   }
 
+  async function handleSubmitReview(appointmentId: string) {
+    if (isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      const updated = await submitAppointmentReview(appointmentId, {
+        rating: reviewRating,
+        review: reviewText.trim() || null,
+      });
+      setAppointments((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setReviewingAppointmentId(null);
+      setReviewText("");
+      setReviewRating(5);
+      toast.success("Review submitted", {
+        description: "Thank you for rating your consultation.",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to submit your review right now.";
+      toast.error("Review failed", { description: message });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  }
+
   const appointmentsSection = (
     <SectionCard
       id="appointments"
@@ -819,6 +868,129 @@ export function PatientDashboard({
                               Find Another Slot
                             </Link>
                           ) : null}
+                        </div>
+                      ) : null}
+
+                      {apt.status === "COMPLETED" ? (
+                        <div className="border-border/60 mt-3 border-t pt-3">
+                          {apt.patientRating != null ? (
+                            <div className="bg-secondary/40 rounded-lg p-3 text-xs">
+                              <div className="flex items-center gap-1.5 font-semibold text-amber-700">
+                                <div className="flex items-center gap-0.5">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <Star
+                                      key={star}
+                                      aria-hidden="true"
+                                      className={cn(
+                                        "size-3.5",
+                                        star <= (apt.patientRating ?? 0)
+                                          ? "fill-amber-400 text-amber-500"
+                                          : "text-muted-foreground",
+                                      )}
+                                    />
+                                  ))}
+                                </div>
+                                <span>
+                                  Your Rating: {apt.patientRating} / 5
+                                </span>
+                              </div>
+                              {apt.patientReview ? (
+                                <p className="text-foreground mt-1.5">
+                                  &ldquo;{apt.patientReview}&rdquo;
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : reviewingAppointmentId === apt.id ? (
+                            <div className="border-border bg-background space-y-3 rounded-xl border p-3.5">
+                              <div className="flex items-center justify-between">
+                                <p className="text-primary text-xs font-semibold">
+                                  Rate Dr. {apt.doctorName}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewingAppointmentId(null);
+                                    setReviewText("");
+                                  }}
+                                  className="text-muted-foreground text-xs underline"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <button
+                                    key={star}
+                                    type="button"
+                                    aria-label={`Rate ${star} out of 5`}
+                                    onClick={() => setReviewRating(star)}
+                                    className="p-0.5"
+                                  >
+                                    <Star
+                                      aria-hidden="true"
+                                      className={cn(
+                                        "size-5 transition-colors",
+                                        star <= reviewRating
+                                          ? "fill-amber-400 text-amber-500"
+                                          : "text-muted-foreground",
+                                      )}
+                                    />
+                                  </button>
+                                ))}
+                                <span className="text-muted-foreground ml-1 text-xs font-medium">
+                                  {reviewRating} / 5
+                                </span>
+                              </div>
+                              <textarea
+                                rows={2}
+                                value={reviewText}
+                                onChange={(e) => setReviewText(e.target.value)}
+                                placeholder="Share your consultation experience (optional)..."
+                                maxLength={1000}
+                                disabled={isSubmittingReview}
+                                className="border-border bg-background text-foreground w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                              />
+                              <div className="flex justify-end">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isSubmittingReview}
+                                  onClick={() => void handleSubmitReview(apt.id)}
+                                  className="gap-1.5"
+                                >
+                                  {isSubmittingReview ? (
+                                    <LoaderCircle
+                                      aria-hidden="true"
+                                      className="size-3.5 animate-spin"
+                                    />
+                                  ) : (
+                                    <Star
+                                      aria-hidden="true"
+                                      className="size-3.5"
+                                    />
+                                  )}
+                                  Submit Review
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-end">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setReviewingAppointmentId(apt.id);
+                                  setReviewRating(5);
+                                  setReviewText("");
+                                }}
+                                className="gap-1.5"
+                              >
+                                <Star aria-hidden="true" className="size-3.5" />
+                                Rate &amp; Review
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       ) : null}
                     </div>

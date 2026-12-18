@@ -43,6 +43,43 @@ export interface DoctorApplication {
   applicant: DoctorApplicant | null;
 }
 
+export interface PublicDoctor {
+  id: string;
+  name: string;
+  image: string | null;
+  department: string;
+  specialtyTitle: string;
+  clinicAffiliation: string;
+  city: string;
+  consultationFee: number;
+  verified: boolean;
+}
+
+async function parseApiResponse<T>(response: Response): Promise<T> {
+  let payload: ApiEnvelope<T> | null = null;
+  try {
+    payload = (await response.json()) as ApiEnvelope<T>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(
+      payload?.message || `Request failed with status ${response.status}`,
+    );
+  }
+
+  return payload.data as T;
+}
+
+async function fetchPublicApi<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}/api/v1${path}`, init);
+  return parseApiResponse<T>(response);
+}
+
 async function getAccessToken(): Promise<string> {
   const { data, error } = await authClient.token();
 
@@ -70,20 +107,12 @@ async function fetchExpressApi<T>(
     headers,
   });
 
-  let payload: ApiEnvelope<T> | null = null;
-  try {
-    payload = (await response.json()) as ApiEnvelope<T>;
-  } catch {
-    payload = null;
-  }
+  return parseApiResponse<T>(response);
+}
 
-  if (!response.ok || !payload?.success) {
-    throw new Error(
-      payload?.message || `Request failed with status ${response.status}`,
-    );
-  }
-
-  return payload.data as T;
+export async function listApprovedDoctors(): Promise<PublicDoctor[]> {
+  const data = await fetchPublicApi<{ doctors: PublicDoctor[] }>("/doctors");
+  return data.doctors;
 }
 
 export async function listDoctorApplications(

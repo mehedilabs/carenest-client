@@ -143,7 +143,7 @@ export type AppointmentStatus =
 
 export interface MedicalReportFile {
   fileId: string;
-  storagePath: string;
+  storagePath?: string;
   originalName: string;
   mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
   sizeBytes: number;
@@ -493,4 +493,70 @@ export async function dismissPayment(paymentId: string): Promise<PaymentRecord> 
     { method: "PATCH" },
   );
   return data.payment;
+}
+
+export interface DoctorPatientAppointment {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  slotId: string;
+  patientName: string;
+  patientEmail: string | null;
+  patientImage: string | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+  status: AppointmentStatus;
+  expiresAt: string | null;
+  cancelledAt: string | null;
+  medicalDetails: AppointmentMedicalDetails | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DoctorAppointmentsQuery {
+  page?: number;
+  limit?: number;
+  status?: AppointmentStatus;
+}
+
+export interface PaginatedDoctorAppointmentsResponse {
+  appointments: DoctorPatientAppointment[];
+  pagination: DoctorsPaginationMeta;
+}
+
+export interface AppointmentReportSignedUrlResult {
+  signedUrl: string;
+  expiresInSeconds: number;
+  file: MedicalReportFile;
+}
+
+export async function listDoctorAppointments(
+  query: DoctorAppointmentsQuery = {},
+): Promise<PaginatedDoctorAppointmentsResponse> {
+  const params = new URLSearchParams();
+  if (query.page && query.page >= 1) {
+    params.set("page", String(query.page));
+  }
+  if (query.limit && query.limit >= 1) {
+    params.set("limit", String(query.limit));
+  }
+  if (query.status) {
+    params.set("status", query.status);
+  }
+  const qs = params.toString();
+  return fetchExpressApi<PaginatedDoctorAppointmentsResponse>(
+    qs ? `/appointments/doctor/my?${qs}` : "/appointments/doctor/my",
+  );
+}
+
+export async function getAppointmentReportSignedUrl(
+  appointmentId: string,
+  fileId: string,
+): Promise<AppointmentReportSignedUrlResult> {
+  return fetchExpressApi<AppointmentReportSignedUrlResult>(
+    `/appointments/${encodeURIComponent(appointmentId)}/reports/${encodeURIComponent(fileId)}`,
+  );
 }

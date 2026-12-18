@@ -17,6 +17,7 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
+import { DoctorPatientRecords } from "@/components/dashboard/doctor-patient-records";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
 
 interface DoctorAppointment {
@@ -225,6 +226,9 @@ export function DoctorDashboard({
 
       {/* Schedule Management */}
       <DoctorScheduleManager operatorVerified={operatorVerified} />
+
+      {/* Assigned Patients & Medical Records */}
+      <DoctorPatientRecords operatorVerified={operatorVerified} />
 
       {/* Today's Schedule + Patient Queue */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

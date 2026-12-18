@@ -10,8 +10,6 @@ import {
   ClipboardList,
   Clock,
   CreditCard,
-  FileText,
-  NotebookPen,
   Stethoscope,
   UserRound,
   Users,
@@ -23,7 +21,9 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
+import { DoctorNotesManager } from "@/components/dashboard/doctor-notes-manager";
 import { DoctorPatientRecords } from "@/components/dashboard/doctor-patient-records";
+import { DoctorPrescriptionsManager } from "@/components/dashboard/doctor-prescriptions-manager";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -332,30 +332,7 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="prescriptions"
-          title="Prescriptions"
-          description="Create and manage patient prescriptions"
-          action={
-            <FileText
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
-            <FileText
-              aria-hidden="true"
-              className="text-muted-foreground mx-auto size-8"
-            />
-            <p className="text-primary mt-2 text-sm font-semibold">
-              Prescription Management
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Select an assigned appointment to issue or update prescriptions.
-            </p>
-          </div>
-        </SectionCard>
+        <DoctorPrescriptionsManager operatorVerified={operatorVerified} />
       </div>
     );
   }
@@ -364,31 +341,7 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="notes"
-          title="Consultation Notes"
-          description="Record and review clinical consultation notes"
-          action={
-            <NotebookPen
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
-            <NotebookPen
-              aria-hidden="true"
-              className="text-muted-foreground mx-auto size-8"
-            />
-            <p className="text-primary mt-2 text-sm font-semibold">
-              Consultation Notes Management
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Select an assigned appointment to create or update consultation
-              notes.
-            </p>
-          </div>
-        </SectionCard>
+        <DoctorNotesManager operatorVerified={operatorVerified} />
       </div>
     );
   }

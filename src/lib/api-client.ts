@@ -560,3 +560,151 @@ export async function getAppointmentReportSignedUrl(
     `/appointments/${encodeURIComponent(appointmentId)}/reports/${encodeURIComponent(fileId)}`,
   );
 }
+
+export interface PrescriptionVersion {
+  version: number;
+  writtenText: string | null;
+  externalUrl: string | null;
+  file: MedicalReportFile | null;
+  updatedAt: string;
+}
+
+export interface PrescriptionRecord {
+  id: string;
+  appointmentId: string;
+  doctorId: string;
+  patientId: string;
+  doctorName: string;
+  patientName: string;
+  appointmentDate: string;
+  appointmentStartTime: string;
+  appointmentEndTime: string;
+  writtenText: string | null;
+  externalUrl: string | null;
+  file: MedicalReportFile | null;
+  currentVersion: number;
+  versions: PrescriptionVersion[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConsultationNoteRecord {
+  id: string;
+  appointmentId: string;
+  doctorId: string;
+  patientId: string;
+  doctorName: string;
+  patientName: string;
+  appointmentDate: string;
+  appointmentStartTime: string;
+  appointmentEndTime: string;
+  writtenText: string | null;
+  file: MedicalReportFile | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertPrescriptionInput {
+  writtenText?: string | null;
+  externalUrl?: string | null;
+  file?: MedicalReportFile | null;
+}
+
+export interface UpsertConsultationNoteInput {
+  writtenText?: string | null;
+  file?: MedicalReportFile | null;
+}
+
+export async function uploadPrescriptionFile(
+  file: File,
+): Promise<MedicalReportFile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const data = await fetchExpressApi<{ file: MedicalReportFile }>(
+    "/prescriptions/upload",
+    { method: "POST", body: formData },
+  );
+  return data.file;
+}
+
+export async function upsertPrescription(
+  appointmentId: string,
+  input: UpsertPrescriptionInput,
+): Promise<PrescriptionRecord> {
+  const data = await fetchExpressApi<{ prescription: PrescriptionRecord }>(
+    `/prescriptions/appointment/${encodeURIComponent(appointmentId)}`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+  return data.prescription;
+}
+
+export async function listDoctorPrescriptions(): Promise<PrescriptionRecord[]> {
+  const data = await fetchExpressApi<{ prescriptions: PrescriptionRecord[] }>(
+    "/prescriptions/doctor/my",
+  );
+  return data.prescriptions;
+}
+
+export async function listPatientPrescriptions(): Promise<PrescriptionRecord[]> {
+  const data = await fetchExpressApi<{ prescriptions: PrescriptionRecord[] }>(
+    "/prescriptions/my",
+  );
+  return data.prescriptions;
+}
+
+export async function getPrescriptionFileSignedUrl(
+  prescriptionId: string,
+): Promise<AppointmentReportSignedUrlResult> {
+  return fetchExpressApi<AppointmentReportSignedUrlResult>(
+    `/prescriptions/${encodeURIComponent(prescriptionId)}/file`,
+  );
+}
+
+export async function uploadConsultationNoteFile(
+  file: File,
+): Promise<MedicalReportFile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const data = await fetchExpressApi<{ file: MedicalReportFile }>(
+    "/consultation-notes/upload",
+    { method: "POST", body: formData },
+  );
+  return data.file;
+}
+
+export async function upsertConsultationNote(
+  appointmentId: string,
+  input: UpsertConsultationNoteInput,
+): Promise<ConsultationNoteRecord> {
+  const data = await fetchExpressApi<{ note: ConsultationNoteRecord }>(
+    `/consultation-notes/appointment/${encodeURIComponent(appointmentId)}`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+  return data.note;
+}
+
+export async function listDoctorConsultationNotes(): Promise<
+  ConsultationNoteRecord[]
+> {
+  const data = await fetchExpressApi<{ notes: ConsultationNoteRecord[] }>(
+    "/consultation-notes/doctor/my",
+  );
+  return data.notes;
+}
+
+export async function listPatientConsultationNotes(): Promise<
+  ConsultationNoteRecord[]
+> {
+  const data = await fetchExpressApi<{ notes: ConsultationNoteRecord[] }>(
+    "/consultation-notes/my",
+  );
+  return data.notes;
+}
+
+export async function getConsultationNoteFileSignedUrl(
+  noteId: string,
+): Promise<AppointmentReportSignedUrlResult> {
+  return fetchExpressApi<AppointmentReportSignedUrlResult>(
+    `/consultation-notes/${encodeURIComponent(noteId)}/file`,
+  );
+}

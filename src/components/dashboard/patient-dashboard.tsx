@@ -11,10 +11,8 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
-  FileText,
   LoaderCircle,
   MapPin,
-  NotebookPen,
   RefreshCw,
   Search,
   Stethoscope,
@@ -32,6 +30,8 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
+import { PatientNotesView } from "@/components/dashboard/patient-notes-view";
+import { PatientPrescriptionsView } from "@/components/dashboard/patient-prescriptions-view";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ApiError,
@@ -1009,30 +1009,7 @@ export function PatientDashboard({
   if (activeSection === "prescriptions") {
     return (
       <div className="space-y-6">
-        <SectionCard
-          id="prescriptions"
-          title="Prescriptions"
-          description="View prescriptions issued by your doctors"
-          action={
-            <FileText
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
-            <FileText
-              aria-hidden="true"
-              className="text-muted-foreground mx-auto size-8"
-            />
-            <p className="text-primary mt-2 text-sm font-semibold">
-              Your Prescriptions
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Prescriptions issued by your doctors will appear here.
-            </p>
-          </div>
-        </SectionCard>
+        <PatientPrescriptionsView />
       </div>
     );
   }
@@ -1040,30 +1017,7 @@ export function PatientDashboard({
   if (activeSection === "notes") {
     return (
       <div className="space-y-6">
-        <SectionCard
-          id="notes"
-          title="Consultation Notes"
-          description="Review clinical consultation notes shared by your doctors"
-          action={
-            <NotebookPen
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
-            <NotebookPen
-              aria-hidden="true"
-              className="text-muted-foreground mx-auto size-8"
-            />
-            <p className="text-primary mt-2 text-sm font-semibold">
-              Your Consultation Notes
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Consultation notes recorded by your doctors will appear here.
-            </p>
-          </div>
-        </SectionCard>
+        <PatientNotesView />
       </div>
     );
   }

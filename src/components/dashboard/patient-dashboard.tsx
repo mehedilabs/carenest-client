@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CalendarCheck,
@@ -10,11 +11,15 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
+  FileText,
   LoaderCircle,
   MapPin,
+  NotebookPen,
   RefreshCw,
+  Search,
   Stethoscope,
   Timer,
+  UserRound,
   Video,
   X,
   XCircle,
@@ -283,6 +288,29 @@ function isSafeHttpUrl(url: string): boolean {
   }
 }
 
+type PatientSection =
+  | "overview"
+  | "specialists"
+  | "appointments"
+  | "payments"
+  | "prescriptions"
+  | "notes"
+  | "profile";
+
+function resolvePatientSection(raw: string | null): PatientSection {
+  switch (raw) {
+    case "specialists":
+    case "appointments":
+    case "payments":
+    case "prescriptions":
+    case "notes":
+    case "profile":
+      return raw;
+    default:
+      return "overview";
+  }
+}
+
 export function PatientDashboard({
   userName,
   userEmail,
@@ -290,6 +318,9 @@ export function PatientDashboard({
   userName: string;
   userEmail: string;
 }) {
+  const searchParams = useSearchParams();
+  const activeSection = resolvePatientSection(searchParams.get("section"));
+
   const [appointments, setAppointments] = useState<PatientAppointment[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -561,168 +592,31 @@ export function PatientDashboard({
     });
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="border-border bg-card relative overflow-hidden rounded-2xl border p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-              <Stethoscope aria-hidden="true" className="size-3.5" />
-              CareNest Patient Care
-            </span>
-            <h1 className="font-heading text-primary mt-3 text-xl font-bold tracking-tight sm:text-2xl">
-              Welcome back, {userName}
-            </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Track your consultations, complete pending reservations, and view
-              payment history in one place.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:items-end">
-            <div className="bg-secondary/70 border-border rounded-xl border px-4 py-2.5 text-xs sm:text-right">
-              <p className="text-muted-foreground font-medium">Signed in as</p>
-              <p className="text-primary mt-0.5 truncate font-semibold">
-                {userEmail}
-              </p>
-            </div>
-            <Link
-              href="/doctors"
-              className={cn(
-                buttonVariants({ variant: "default", size: "sm" }),
-                "w-full sm:w-auto",
-              )}
-            >
-              Find Specialists
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard
-          title="Total Appointments"
-          value={isLoading ? "—" : String(stats.total)}
-          subtitle="All consultations & holds"
-          icon={CalendarCheck}
-        />
-        <SummaryCard
-          title="Active & Upcoming"
-          value={isLoading ? "—" : String(stats.upcomingCount)}
-          subtitle="Confirmed & pending payment"
-          icon={CalendarClock}
-          tone="accent"
-        />
-        <SummaryCard
-          title="Completed Appointments"
-          value={isLoading ? "—" : String(stats.completedCount)}
-          subtitle="Completed consultations"
-          icon={CheckCircle2}
-        />
-      </div>
-
-      {/* Upcoming Consultation Preview */}
-      {stats.nextConsultation ? (
-        (() => {
-          const nextApt = stats.nextConsultation;
-          const nextInfo = getAppointmentPresentation(nextApt, nowMs);
-  return (
-            <SectionCard
-              title="Next Consultation"
-              description="Your next upcoming consultation"
-              action={
-                <StatusBadge label={nextInfo.label} tone={nextInfo.tone} />
-              }
-            >
-              <div className="bg-secondary/50 border-border flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3.5">
-                  <AppointmentDoctorAvatar
-                    name={nextApt.doctorName}
-                    image={nextApt.doctorImage}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-primary text-sm font-bold sm:text-base">
-                      {nextApt.doctorName}
-                    </p>
-                    {nextApt.doctorSpecialty || nextApt.doctorDepartment ? (
-                      <p className="text-accent mt-0.5 text-xs font-medium">
-                        {[nextApt.doctorDepartment, nextApt.doctorSpecialty]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    ) : null}
-                    <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
-                      {nextApt.mode === "ONLINE" ? (
-                        <Video aria-hidden="true" className="text-accent size-3.5 shrink-0" />
-                      ) : (
-                        <MapPin aria-hidden="true" className="text-accent size-3.5 shrink-0" />
-                      )}
-                      <span>
-                        {formatDate(nextApt.date)} · {nextApt.startTime} –{" "}
-                        {nextApt.endTime} ·{" "}
-                        {nextApt.mode === "ONLINE" ? "Online" : "In-Person"}
-                      </span>
-                    </p>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      Fee: {nextApt.consultationFee.toLocaleString("en-US")} BDT
-                      {nextInfo.isActiveHold
-                        ? ` · Hold expires in ${formatCountdown(nextInfo.remainingSeconds)}`
-                        : ""}
-                    </p>
-                  </div>
-                </div>
-                {nextInfo.isActiveHold ? (
-                  <Button
-                    type="button"
-                    disabled={payingAppointmentId !== null}
-                    onClick={() => void handlePayNow(nextApt)}
-                    className="w-full shrink-0 gap-1.5 sm:w-auto"
-                  >
-                    {payingAppointmentId === nextApt.id ? (
-                      <LoaderCircle
-                        aria-hidden="true"
-                        className="size-4 animate-spin motion-reduce:animate-none"
-                      />
-                    ) : (
-                      <CreditCard aria-hidden="true" className="size-4" />
-                    )}
-                    Pay Now
-                  </Button>
-                ) : null}
-              </div>
-            </SectionCard>
-          );
-        })()
-      ) : null}
-
-      {/* Recent Appointments + Payment History */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <SectionCard
-            id="appointments"
-            title="My Appointments"
-            description="Your consultation reservations and booking history"
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={refreshData}
-                disabled={isLoading}
-                className="gap-1.5"
-              >
-                <RefreshCw
-                  aria-hidden="true"
-                  className={cn(
-                    "size-3.5",
-                    isLoading && "animate-spin motion-reduce:animate-none",
-                  )}
-                />
-                Refresh
-              </Button>
-            }
-          >
+  const appointmentsSection = (
+    <SectionCard
+      id="appointments"
+      title="My Appointments"
+      description="Your consultation reservations and booking history"
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={refreshData}
+          disabled={isLoading}
+          className="gap-1.5"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn(
+              "size-3.5",
+              isLoading && "animate-spin motion-reduce:animate-none",
+            )}
+          />
+          Refresh
+        </Button>
+      }
+    >
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                 <LoaderCircle
@@ -931,22 +825,22 @@ export function PatientDashboard({
                   );
                 })}
               </div>
-            )}
-          </SectionCard>
-        </div>
+      )}
+    </SectionCard>
+  );
 
-        <div>
-          <SectionCard
-            id="payments"
-            title="Payment History"
-            description="Your consultation payment attempts"
-            action={
-              <CreditCard
-                aria-hidden="true"
-                className="text-accent size-5 shrink-0"
-              />
-            }
-          >
+  const paymentsSection = (
+    <SectionCard
+      id="payments"
+      title="Payment History"
+      description="Your consultation payment attempts"
+      action={
+        <CreditCard
+          aria-hidden="true"
+          className="text-accent size-5 shrink-0"
+        />
+      }
+    >
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                 <LoaderCircle
@@ -1062,10 +956,294 @@ export function PatientDashboard({
                   );
                 })}
               </div>
-            )}
-          </SectionCard>
+      )}
+    </SectionCard>
+  );
+
+  if (activeSection === "appointments") {
+    return <div className="space-y-6">{appointmentsSection}</div>;
+  }
+
+  if (activeSection === "payments") {
+    return <div className="space-y-6">{paymentsSection}</div>;
+  }
+
+  if (activeSection === "specialists") {
+    return (
+      <div className="space-y-6">
+        <SectionCard
+          id="specialists"
+          title="Find Specialists"
+          description="Browse verified CareNest doctors and reserve a consultation slot"
+          action={
+            <Search aria-hidden="true" className="text-accent size-5 shrink-0" />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <Search
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Explore Verified Specialists
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Filter by department or city, view available consultation slots,
+              and book online or in-person visits.
+            </p>
+            <Link
+              href="/doctors"
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "mt-4",
+              )}
+            >
+              Browse Doctors Directory
+            </Link>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "prescriptions") {
+    return (
+      <div className="space-y-6">
+        <SectionCard
+          id="prescriptions"
+          title="Prescriptions"
+          description="View prescriptions issued by your doctors"
+          action={
+            <FileText
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <FileText
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Your Prescriptions
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Prescriptions issued by your doctors will appear here.
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "notes") {
+    return (
+      <div className="space-y-6">
+        <SectionCard
+          id="notes"
+          title="Consultation Notes"
+          description="Review clinical consultation notes shared by your doctors"
+          action={
+            <NotebookPen
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <NotebookPen
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Your Consultation Notes
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Consultation notes recorded by your doctors will appear here.
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "profile") {
+    return (
+      <div className="space-y-6">
+        <SectionCard
+          id="profile"
+          title="My Profile"
+          description="Your CareNest patient account details"
+          action={
+            <UserRound
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <div className="border-border bg-muted/30 rounded-xl border p-4">
+              <dt className="text-muted-foreground text-xs font-medium">
+                Patient Name
+              </dt>
+              <dd className="text-primary mt-1 font-semibold">{userName}</dd>
+            </div>
+            <div className="border-border bg-muted/30 rounded-xl border p-4">
+              <dt className="text-muted-foreground text-xs font-medium">
+                Account Email
+              </dt>
+              <dd className="text-primary mt-1 truncate font-semibold">
+                {userEmail}
+              </dd>
+            </div>
+          </dl>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  // Overview section (default)
+  return (
+    <div className="space-y-6">
+      {/* Welcome Banner */}
+      <div className="border-border bg-card relative overflow-hidden rounded-2xl border p-5 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+              <Stethoscope aria-hidden="true" className="size-3.5" />
+              CareNest Patient Care
+            </span>
+            <h1 className="font-heading text-primary mt-3 text-xl font-bold tracking-tight sm:text-2xl">
+              Welcome back, {userName}
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Track your upcoming consultations and manage your CareNest care
+              from your dashboard.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <div className="bg-secondary/70 border-border rounded-xl border px-4 py-2.5 text-xs sm:text-right">
+              <p className="text-muted-foreground font-medium">Signed in as</p>
+              <p className="text-primary mt-0.5 truncate font-semibold">
+                {userEmail}
+              </p>
+            </div>
+            <Link
+              href="/doctors"
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "w-full sm:w-auto",
+              )}
+            >
+              Find Specialists
+            </Link>
+          </div>
         </div>
       </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <SummaryCard
+          title="Total Appointments"
+          value={isLoading ? "—" : String(stats.total)}
+          subtitle="All consultations & holds"
+          icon={CalendarCheck}
+        />
+        <SummaryCard
+          title="Active & Upcoming"
+          value={isLoading ? "—" : String(stats.upcomingCount)}
+          subtitle="Confirmed & pending payment"
+          icon={CalendarClock}
+          tone="accent"
+        />
+        <SummaryCard
+          title="Completed Appointments"
+          value={isLoading ? "—" : String(stats.completedCount)}
+          subtitle="Completed consultations"
+          icon={CheckCircle2}
+        />
+      </div>
+
+      {/* Upcoming Consultation Preview */}
+      {stats.nextConsultation ? (
+        (() => {
+          const nextApt = stats.nextConsultation;
+          const nextInfo = getAppointmentPresentation(nextApt, nowMs);
+          return (
+            <SectionCard
+              title="Next Consultation"
+              description="Your next upcoming consultation"
+              action={
+                <StatusBadge label={nextInfo.label} tone={nextInfo.tone} />
+              }
+            >
+              <div className="bg-secondary/50 border-border flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3.5">
+                  <AppointmentDoctorAvatar
+                    name={nextApt.doctorName}
+                    image={nextApt.doctorImage}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-primary text-sm font-bold sm:text-base">
+                      {nextApt.doctorName}
+                    </p>
+                    {nextApt.doctorSpecialty || nextApt.doctorDepartment ? (
+                      <p className="text-accent mt-0.5 text-xs font-medium">
+                        {[nextApt.doctorDepartment, nextApt.doctorSpecialty]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                    <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+                      {nextApt.mode === "ONLINE" ? (
+                        <Video
+                          aria-hidden="true"
+                          className="text-accent size-3.5 shrink-0"
+                        />
+                      ) : (
+                        <MapPin
+                          aria-hidden="true"
+                          className="text-accent size-3.5 shrink-0"
+                        />
+                      )}
+                      <span>
+                        {formatDate(nextApt.date)} · {nextApt.startTime} –{" "}
+                        {nextApt.endTime} ·{" "}
+                        {nextApt.mode === "ONLINE" ? "Online" : "In-Person"}
+                      </span>
+                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      Fee: {nextApt.consultationFee.toLocaleString("en-US")} BDT
+                      {nextInfo.isActiveHold
+                        ? ` · Hold expires in ${formatCountdown(nextInfo.remainingSeconds)}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                {nextInfo.isActiveHold ? (
+                  <Button
+                    type="button"
+                    disabled={payingAppointmentId !== null}
+                    onClick={() => void handlePayNow(nextApt)}
+                    className="w-full shrink-0 gap-1.5 sm:w-auto"
+                  >
+                    {payingAppointmentId === nextApt.id ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <CreditCard aria-hidden="true" className="size-4" />
+                    )}
+                    Pay Now
+                  </Button>
+                ) : null}
+              </div>
+            </SectionCard>
+          );
+        })()
+      ) : null}
     </div>
   );
 }

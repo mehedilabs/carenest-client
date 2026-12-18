@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CalendarCheck,
@@ -7,7 +9,11 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  CreditCard,
+  FileText,
+  NotebookPen,
   Stethoscope,
+  UserRound,
   Users,
 } from "lucide-react";
 
@@ -19,6 +25,8 @@ import {
 } from "@/components/dashboard/dashboard-ui";
 import { DoctorPatientRecords } from "@/components/dashboard/doctor-patient-records";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface DoctorAppointment {
   id: string;
@@ -122,6 +130,31 @@ const PATIENT_QUEUE = [
   },
 ];
 
+type DoctorSection =
+  | "overview"
+  | "schedule"
+  | "appointments"
+  | "queue"
+  | "payments"
+  | "prescriptions"
+  | "notes"
+  | "profile";
+
+function resolveDoctorSection(raw: string | null): DoctorSection {
+  switch (raw) {
+    case "schedule":
+    case "appointments":
+    case "queue":
+    case "payments":
+    case "prescriptions":
+    case "notes":
+    case "profile":
+      return raw;
+    default:
+      return "overview";
+  }
+}
+
 export function DoctorDashboard({
   userName,
   userEmail,
@@ -131,134 +164,52 @@ export function DoctorDashboard({
   userEmail: string;
   operatorVerified: boolean;
 }) {
-  return (
-    <div className="space-y-6">
-      {/* Verification Status Banner */}
-      {!operatorVerified ? (
-        <div
-          role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-amber-700"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-bold sm:text-base">
-                  Pending Approval
-                </p>
-                <span className="rounded-full border border-amber-300 bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                  Unverified Specialist
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-amber-900 sm:text-sm">
-                Your doctor application is awaiting admin verification. You can
-                explore your dashboard now; public profile publishing and
-                protected clinical actions will unlock once approved.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : null}
+  const searchParams = useSearchParams();
+  const activeSection = resolveDoctorSection(searchParams.get("section"));
 
-      {/* Welcome Section */}
-      <div className="border-border bg-card rounded-2xl border p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-                <Stethoscope aria-hidden="true" className="size-3.5" />
-                Doctor Workspace
-              </span>
-              {operatorVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                  <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                  Verified Specialist
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                  <Clock aria-hidden="true" className="size-3.5" />
-                  Pending Approval
-                </span>
-              )}
-            </div>
-            <h1 className="font-heading text-primary mt-3 text-xl font-bold tracking-tight sm:text-2xl">
-              Welcome, {userName}
-            </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Review today&apos;s consultation schedule, patient queue, and
-              recent appointments.
-            </p>
+  const verificationBanner = !operatorVerified ? (
+    <div
+      role="status"
+      className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
+    >
+      <div className="flex items-start gap-3">
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0 text-amber-700"
+        />
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-bold sm:text-base">Pending Approval</p>
+            <span className="rounded-full border border-amber-300 bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              Unverified Specialist
+            </span>
           </div>
-          <div className="bg-secondary/70 border-border rounded-xl border px-4 py-3 text-xs sm:text-right">
-            <p className="text-muted-foreground font-medium">Provider Account</p>
-            <p className="text-primary mt-0.5 truncate font-semibold">
-              {userEmail}
-            </p>
-          </div>
+          <p className="mt-1 text-xs leading-5 text-amber-900 sm:text-sm">
+            Your doctor application is awaiting admin verification. You can
+            explore your dashboard now; public profile publishing and protected
+            clinical actions will unlock once approved.
+          </p>
         </div>
       </div>
+    </div>
+  ) : null;
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard
-          title="Total Appointments"
-          value="148"
-          subtitle="All scheduled & completed visits"
-          icon={CalendarCheck}
-        />
-        <SummaryCard
-          title="Today's Appointments"
-          value="6"
-          subtitle="4 video · 2 clinic consultations"
-          icon={CalendarClock}
-          tone="accent"
-        />
-        <SummaryCard
-          title="Total Patients"
-          value="94"
-          subtitle="Active patients under care"
-          icon={Users}
-        />
+  if (activeSection === "schedule") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <DoctorScheduleManager operatorVerified={operatorVerified} />
       </div>
+    );
+  }
 
-      {/* Schedule Management */}
-      <DoctorScheduleManager operatorVerified={operatorVerified} />
-
-      {/* Assigned Patients & Medical Records */}
-      <DoctorPatientRecords operatorVerified={operatorVerified} />
-
-      {/* Today's Schedule + Patient Queue */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <SectionCard
-          title="Today's Schedule Preview"
-          description="Upcoming consultation slots for today"
-        >
-          <div className="space-y-3">
-            {TODAY_SCHEDULE.map((item) => (
-              <div
-                key={item.slot}
-                className="border-border bg-muted/40 flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="text-primary text-sm font-semibold">
-                    {item.slot}
-                  </p>
-                  <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
-                    {item.patient} · {item.type}
-                  </p>
-                </div>
-                <StatusBadge label={item.status} tone={item.tone} />
-              </div>
-            ))}
-          </div>
-        </SectionCard>
-
+  if (activeSection === "queue") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
         <SectionCard
           id="queue"
-          title="Patient Queue Preview"
+          title="Patient Queue"
           description="Patients waiting for consultation"
           action={
             <ClipboardList
@@ -294,43 +245,299 @@ export function DoctorDashboard({
             ))}
           </div>
         </SectionCard>
+
+        <DoctorPatientRecords operatorVerified={operatorVerified} />
+      </div>
+    );
+  }
+
+  if (activeSection === "appointments") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <SectionCard
+          id="appointments"
+          title="Appointments"
+          description="Your scheduled consultations and booking statuses"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr className="border-border text-muted-foreground border-b text-xs font-semibold uppercase">
+                  <th className="py-2.5 pr-3">Patient</th>
+                  <th className="py-2.5 pr-3">Visit Type</th>
+                  <th className="py-2.5 pr-3">Date &amp; Time</th>
+                  <th className="py-2.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-border divide-y">
+                {RECENT_APPOINTMENTS.map((item) => (
+                  <tr key={item.id}>
+                    <td className="text-primary py-3 pr-3 font-semibold">
+                      {item.patient}
+                    </td>
+                    <td className="text-muted-foreground py-3 pr-3 text-xs sm:text-sm">
+                      {item.visitType}
+                    </td>
+                    <td className="text-foreground py-3 pr-3 text-xs sm:text-sm">
+                      {item.dateTime}
+                    </td>
+                    <td className="py-3 text-right">
+                      <StatusBadge label={item.status} tone={item.tone} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "payments") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <SectionCard
+          id="payments"
+          title="Payments & Earnings"
+          description="Consultation fee settlements and transaction overview"
+          action={
+            <CreditCard
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <CreditCard
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Doctor payment &amp; payout details
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Completed consultation payments and payout summaries will appear
+              here.
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "prescriptions") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <SectionCard
+          id="prescriptions"
+          title="Prescriptions"
+          description="Create and manage patient prescriptions"
+          action={
+            <FileText
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <FileText
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Prescription Management
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Select an assigned appointment to issue or update prescriptions.
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "notes") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <SectionCard
+          id="notes"
+          title="Consultation Notes"
+          description="Record and review clinical consultation notes"
+          action={
+            <NotebookPen
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <div className="border-border bg-muted/30 rounded-xl border border-dashed p-8 text-center">
+            <NotebookPen
+              aria-hidden="true"
+              className="text-muted-foreground mx-auto size-8"
+            />
+            <p className="text-primary mt-2 text-sm font-semibold">
+              Consultation Notes Management
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Select an assigned appointment to create or update consultation
+              notes.
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (activeSection === "profile") {
+    return (
+      <div className="space-y-6">
+        {verificationBanner}
+        <SectionCard
+          id="profile"
+          title="My Profile"
+          description="Your CareNest specialist account details"
+          action={
+            <UserRound
+              aria-hidden="true"
+              className="text-accent size-5 shrink-0"
+            />
+          }
+        >
+          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <div className="border-border bg-muted/30 rounded-xl border p-4">
+              <dt className="text-muted-foreground text-xs font-medium">
+                Specialist Name
+              </dt>
+              <dd className="text-primary mt-1 font-semibold">{userName}</dd>
+            </div>
+            <div className="border-border bg-muted/30 rounded-xl border p-4">
+              <dt className="text-muted-foreground text-xs font-medium">
+                Account Email
+              </dt>
+              <dd className="text-primary mt-1 truncate font-semibold">
+                {userEmail}
+              </dd>
+            </div>
+            <div className="border-border bg-muted/30 rounded-xl border p-4 sm:col-span-2">
+              <dt className="text-muted-foreground text-xs font-medium">
+                Verification Status
+              </dt>
+              <dd className="mt-1.5">
+                <StatusBadge
+                  label={
+                    operatorVerified ? "Verified Specialist" : "Pending Approval"
+                  }
+                  tone={operatorVerified ? "confirmed" : "pending"}
+                />
+              </dd>
+            </div>
+          </dl>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  // Overview section (default)
+  return (
+    <div className="space-y-6">
+      {verificationBanner}
+
+      {/* Welcome Section */}
+      <div className="border-border bg-card rounded-2xl border p-5 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+                <Stethoscope aria-hidden="true" className="size-3.5" />
+                Doctor Workspace
+              </span>
+              {operatorVerified ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                  <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                  Verified Specialist
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                  <Clock aria-hidden="true" className="size-3.5" />
+                  Pending Approval
+                </span>
+              )}
+            </div>
+            <h1 className="font-heading text-primary mt-3 text-xl font-bold tracking-tight sm:text-2xl">
+              Welcome, {userName}
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Review your consultation summary and today&apos;s schedule
+              activity.
+            </p>
+          </div>
+          <div className="bg-secondary/70 border-border rounded-xl border px-4 py-3 text-xs sm:text-right">
+            <p className="text-muted-foreground font-medium">Provider Account</p>
+            <p className="text-primary mt-0.5 truncate font-semibold">
+              {userEmail}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Recent Appointments */}
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <SummaryCard
+          title="Total Appointments"
+          value="148"
+          subtitle="All scheduled & completed visits"
+          icon={CalendarCheck}
+        />
+        <SummaryCard
+          title="Today's Appointments"
+          value="6"
+          subtitle="4 video · 2 clinic consultations"
+          icon={CalendarClock}
+          tone="accent"
+        />
+        <SummaryCard
+          title="Total Patients"
+          value="94"
+          subtitle="Active patients under care"
+          icon={Users}
+        />
+      </div>
+
+      {/* Today's Schedule Preview + Quick Links */}
       <SectionCard
-        id="appointments"
-        title="Recent Appointments"
-        description="Latest patient bookings and consultation statuses"
+        title="Today's Schedule Preview"
+        description="Upcoming consultation slots for today"
+        action={
+          <Link
+            href="/dashboard/operator?section=schedule"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            Manage Schedule
+          </Link>
+        }
       >
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr className="border-border text-muted-foreground border-b text-xs font-semibold uppercase">
-                <th className="py-2.5 pr-3">Patient</th>
-                <th className="py-2.5 pr-3">Visit Type</th>
-                <th className="py-2.5 pr-3">Date &amp; Time</th>
-                <th className="py-2.5 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-border divide-y">
-              {RECENT_APPOINTMENTS.map((item) => (
-                <tr key={item.id}>
-                  <td className="text-primary py-3 pr-3 font-semibold">
-                    {item.patient}
-                  </td>
-                  <td className="text-muted-foreground py-3 pr-3 text-xs sm:text-sm">
-                    {item.visitType}
-                  </td>
-                  <td className="text-foreground py-3 pr-3 text-xs sm:text-sm">
-                    {item.dateTime}
-                  </td>
-                  <td className="py-3 text-right">
-                    <StatusBadge label={item.status} tone={item.tone} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-3">
+          {TODAY_SCHEDULE.map((item) => (
+            <div
+              key={item.slot}
+              className="border-border bg-muted/40 flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <p className="text-primary text-sm font-semibold">
+                  {item.slot}
+                </p>
+                <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
+                  {item.patient} · {item.type}
+                </p>
+              </div>
+              <StatusBadge label={item.status} tone={item.tone} />
+            </div>
+          ))}
         </div>
       </SectionCard>
     </div>

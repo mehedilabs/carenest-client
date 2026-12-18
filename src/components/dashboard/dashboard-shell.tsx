@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
-  BarChart3,
   CalendarCheck,
   CalendarClock,
   ClipboardList,
@@ -17,6 +16,7 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
+  NotebookPen,
   Search,
   Settings,
   ShieldCheck,
@@ -76,6 +76,18 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
       icon: CreditCard,
     },
     {
+      label: "Prescriptions",
+      href: "/dashboard/patient?section=prescriptions",
+      sectionKey: "prescriptions",
+      icon: FileText,
+    },
+    {
+      label: "Consultation Notes",
+      href: "/dashboard/patient?section=notes",
+      sectionKey: "notes",
+      icon: NotebookPen,
+    },
+    {
       label: "My Profile",
       href: "/dashboard/patient?section=profile",
       sectionKey: "profile",
@@ -108,16 +120,22 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
       icon: ClipboardList,
     },
     {
+      label: "Payments",
+      href: "/dashboard/operator?section=payments",
+      sectionKey: "payments",
+      icon: CreditCard,
+    },
+    {
       label: "Prescriptions",
       href: "/dashboard/operator?section=prescriptions",
       sectionKey: "prescriptions",
       icon: FileText,
     },
     {
-      label: "Analytics & Earnings",
-      href: "/dashboard/operator?section=analytics",
-      sectionKey: "analytics",
-      icon: BarChart3,
+      label: "Consultation Notes",
+      href: "/dashboard/operator?section=notes",
+      sectionKey: "notes",
+      icon: NotebookPen,
     },
     {
       label: "My Profile",

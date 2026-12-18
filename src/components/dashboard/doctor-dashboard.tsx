@@ -17,6 +17,7 @@ import {
   SummaryCard,
   type BadgeTone,
 } from "@/components/dashboard/dashboard-ui";
+import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
 
 interface DoctorAppointment {
   id: string;
@@ -222,10 +223,12 @@ export function DoctorDashboard({
         />
       </div>
 
+      {/* Schedule Management */}
+      <DoctorScheduleManager operatorVerified={operatorVerified} />
+
       {/* Today's Schedule + Patient Queue */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <SectionCard
-          id="schedule"
           title="Today's Schedule Preview"
           description="Upcoming consultation slots for today"
         >

@@ -6,10 +6,28 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ||
   "http://localhost:5000";
 
+interface ApiErrorDetail {
+  field: string;
+  message: string;
+}
+
 interface ApiEnvelope<T> {
   success: boolean;
   message: string;
   data?: T;
+  errors?: ApiErrorDetail[];
+}
+
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly errors?: ApiErrorDetail[];
+
+  constructor(message: string, status: number, errors?: ApiErrorDetail[]) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errors = errors;
+  }
 }
 
 export type DoctorApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -76,6 +94,33 @@ export interface PaginatedDoctorsResponse {
   pagination: DoctorsPaginationMeta;
 }
 
+export type SlotMode = "IN_PERSON" | "ONLINE";
+
+export interface DoctorSlot {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  clinicAffiliation: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+  isBooked: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDoctorSlotInput {
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+}
+
+export type UpdateDoctorSlotInput = Partial<CreateDoctorSlotInput>;
+
 async function parseApiResponse<T>(response: Response): Promise<T> {
   let payload: ApiEnvelope<T> | null = null;
   try {
@@ -85,8 +130,10 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
   }
 
   if (!response.ok || !payload?.success) {
-    throw new Error(
+    throw new ApiError(
       payload?.message || `Request failed with status ${response.status}`,
+      response.status,
+      payload?.errors,
     );
   }
 
@@ -197,4 +244,42 @@ export async function rejectDoctorApplication(
     },
   );
   return data.application;
+}
+
+export async function listMySlots(): Promise<DoctorSlot[]> {
+  const data = await fetchExpressApi<{ slots: DoctorSlot[] }>("/slots/my");
+  return data.slots;
+}
+
+export async function createDoctorSlot(
+  input: CreateDoctorSlotInput,
+): Promise<DoctorSlot> {
+  const data = await fetchExpressApi<{ slot: DoctorSlot }>("/slots", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return data.slot;
+}
+
+export async function updateDoctorSlot(
+  slotId: string,
+  input: UpdateDoctorSlotInput,
+): Promise<DoctorSlot> {
+  const data = await fetchExpressApi<{ slot: DoctorSlot }>(
+    `/slots/${encodeURIComponent(slotId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+  return data.slot;
+}
+
+export async function deleteDoctorSlot(
+  slotId: string,
+): Promise<{ id: string }> {
+  return fetchExpressApi<{ id: string }>(
+    `/slots/${encodeURIComponent(slotId)}`,
+    { method: "DELETE" },
+  );
 }

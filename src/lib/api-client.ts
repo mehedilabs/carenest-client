@@ -141,6 +141,47 @@ export type AppointmentStatus =
   | "CANCELLED"
   | "EXPIRED";
 
+export interface MedicalReportFile {
+  fileId: string;
+  storagePath: string;
+  originalName: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface AppointmentMedicalReports {
+  notes: string | null;
+  reportUrl: string | null;
+  files: MedicalReportFile[];
+}
+
+export interface AppointmentMedicalDetails {
+  patientPhone: string | null;
+  reasonForVisit: string;
+  symptomsDescription: string;
+  symptomDuration: string | null;
+  medicalHistory: string | null;
+  currentMedications: string | null;
+  allergies: string | null;
+  medicalReports: AppointmentMedicalReports | null;
+}
+
+export interface CreateMedicalDetailsInput {
+  patientPhone?: string | null;
+  reasonForVisit: string;
+  symptomsDescription: string;
+  symptomDuration?: string | null;
+  medicalHistory?: string | null;
+  currentMedications?: string | null;
+  allergies?: string | null;
+  medicalReports?: {
+    notes?: string | null;
+    reportUrl?: string | null;
+    files?: MedicalReportFile[];
+  } | null;
+}
+
 export interface PatientAppointment {
   id: string;
   patientId: string;
@@ -161,6 +202,7 @@ export interface PatientAppointment {
   expiresAt: string | null;
   cancelledAt: string | null;
   dismissedAt?: string | null;
+  medicalDetails?: AppointmentMedicalDetails | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -241,7 +283,11 @@ async function fetchExpressApi<T>(
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
 
-  if (init.body && !headers.has("Content-Type")) {
+  if (
+    init.body &&
+    !(init.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -368,14 +414,31 @@ export async function listDoctorAvailableSlots(
   return data.slots;
 }
 
+export async function uploadMedicalReportFile(
+  file: File,
+): Promise<MedicalReportFile> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const data = await fetchExpressApi<{ file: MedicalReportFile }>(
+    "/appointments/medical-reports",
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+  return data.file;
+}
+
 export async function bookAppointment(
   slotId: string,
+  medicalDetails: CreateMedicalDetailsInput,
 ): Promise<PatientAppointment> {
   const data = await fetchExpressApi<{ appointment: PatientAppointment }>(
     "/appointments",
     {
       method: "POST",
-      body: JSON.stringify({ slotId }),
+      body: JSON.stringify({ slotId, medicalDetails }),
     },
   );
   return data.appointment;

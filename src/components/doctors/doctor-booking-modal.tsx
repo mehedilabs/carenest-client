@@ -10,11 +10,15 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileText,
   LoaderCircle,
   LogIn,
   MapPin,
+  Paperclip,
   RefreshCw,
   Timer,
+  Trash2,
+  Upload,
   Video,
   X,
   XCircle,
@@ -30,6 +34,8 @@ import {
   dismissAppointment,
   listDoctorAvailableSlots,
   listMyAppointments,
+  uploadMedicalReportFile,
+  type MedicalReportFile,
   type PatientAppointment,
   type PublicDoctor,
   type PublicDoctorSlot,
@@ -86,6 +92,16 @@ function computeRemainingSeconds(expiresAt: string | null): number {
   return Math.max(0, Math.ceil(diffMs / 1000));
 }
 
+const REPORT_MAX_BYTES = 5 * 1024 * 1024;
+const REPORT_ACCEPTED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+] as const;
+const REPORT_ACCEPT =
+  ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf";
+
 function isSafeHttpUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -122,6 +138,32 @@ export function DoctorBookingModal({
   const [isCancellingReservation, setIsCancellingReservation] = useState(false);
   const [isDismissingExpired, setIsDismissingExpired] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  // Phase 1: Per-appointment medical details (never prefilled from previous appointments)
+  const [patientPhone, setPatientPhone] = useState("");
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const effectivePhone = phoneTouched
+    ? patientPhone
+    : (session?.user?.phone ?? "");
+  const [reasonForVisit, setReasonForVisit] = useState("");
+  const [symptomsDescription, setSymptomsDescription] = useState("");
+  const [symptomDuration, setSymptomDuration] = useState("");
+  const [medicalHistory, setMedicalHistory] = useState("");
+  const [currentMedications, setCurrentMedications] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [reportNotes, setReportNotes] = useState("");
+  const [reportUrl, setReportUrl] = useState("");
+  const [uploadedReportFile, setUploadedReportFile] =
+    useState<MedicalReportFile | null>(null);
+  const [isUploadingReport, setIsUploadingReport] = useState(false);
+  const [reportUploadError, setReportUploadError] = useState<string | null>(
+    null,
+  );
+  const [formErrors, setFormErrors] = useState<{
+    reasonForVisit?: string;
+    symptomsDescription?: string;
+    reportUrl?: string;
+  }>({});
 
   const loadSlots = useCallback(() => {
     setIsLoadingSlots(true);
@@ -249,8 +291,54 @@ export function DoctorBookingModal({
   const isSlotNoLongerAvailable =
     isHoldExpired && reservedAppointment?.slotAvailable === false;
 
+  async function handleReportFileChange(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+
+    setReportUploadError(null);
+
+    if (
+      !(REPORT_ACCEPTED_TYPES as readonly string[]).includes(file.type)
+    ) {
+      const msg = "Only JPG, JPEG, PNG, WebP images and PDF files are allowed.";
+      setReportUploadError(msg);
+      toast.error("Unsupported file type", { description: msg });
+      return;
+    }
+
+    if (file.size === 0 || file.size > REPORT_MAX_BYTES) {
+      const msg = "Medical report file must be between 1 byte and 5 MB.";
+      setReportUploadError(msg);
+      toast.error("File too large", { description: msg });
+      return;
+    }
+
+    setIsUploadingReport(true);
+    try {
+      const uploaded = await uploadMedicalReportFile(file);
+      setUploadedReportFile(uploaded);
+      toast.success("Medical report attached", {
+        description: uploaded.originalName,
+      });
+    } catch (error) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Unable to upload medical report right now.";
+      setReportUploadError(msg);
+      toast.error("Upload failed", { description: msg });
+    } finally {
+      setIsUploadingReport(false);
+    }
+  }
+
   async function handleReserveSlot() {
-    if (!selectedSlot || isBooking || isSessionPending) {
+    if (!selectedSlot || isBooking || isSessionPending || isUploadingReport) {
       return;
     }
 
@@ -268,12 +356,57 @@ export function DoctorBookingModal({
       return;
     }
 
+    const nextErrors: {
+      reasonForVisit?: string;
+      symptomsDescription?: string;
+      reportUrl?: string;
+    } = {};
+
+    if (!reasonForVisit.trim()) {
+      nextErrors.reasonForVisit = "Please enter the reason for your visit.";
+    }
+    if (!symptomsDescription.trim()) {
+      nextErrors.symptomsDescription = "Please describe your symptoms.";
+    }
+    const trimmedReportUrl = reportUrl.trim();
+    if (trimmedReportUrl && !isSafeHttpUrl(trimmedReportUrl)) {
+      nextErrors.reportUrl = "Enter a valid http:// or https:// report link.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      setBookingError("Please complete the required medical details below.");
+      return;
+    }
+
+    setFormErrors({});
     setBookingError(null);
     setCheckoutError(null);
     setIsBooking(true);
 
     try {
-      const appointment = await bookAppointment(selectedSlot.id);
+      const trimmedNotes = reportNotes.trim();
+      const hasReports =
+        Boolean(trimmedNotes) ||
+        Boolean(trimmedReportUrl) ||
+        Boolean(uploadedReportFile);
+
+      const appointment = await bookAppointment(selectedSlot.id, {
+        patientPhone: effectivePhone.trim() || null,
+        reasonForVisit: reasonForVisit.trim(),
+        symptomsDescription: symptomsDescription.trim(),
+        symptomDuration: symptomDuration.trim() || null,
+        medicalHistory: medicalHistory.trim() || null,
+        currentMedications: currentMedications.trim() || null,
+        allergies: allergies.trim() || null,
+        medicalReports: hasReports
+          ? {
+              notes: trimmedNotes || null,
+              reportUrl: trimmedReportUrl || null,
+              files: uploadedReportFile ? [uploadedReportFile] : [],
+            }
+          : null,
+      });
       setReservedAppointment(appointment);
       setRemainingSeconds(computeRemainingSeconds(appointment.expiresAt));
       toast.success("Slot reserved for 5 minutes", {
@@ -288,6 +421,7 @@ export function DoctorBookingModal({
       toast.error("Could not reserve slot", { description: message });
 
       if (error instanceof ApiError && error.status === 409) {
+        // Preserve entered medical details so the patient can select another slot without retyping
         setSelectedSlotId(null);
         void loadSlots();
       }
@@ -788,6 +922,350 @@ export function DoctorBookingModal({
               </div>
             )}
 
+            {isAuthenticatedPatient &&
+            (selectedSlot ||
+              reasonForVisit.trim().length > 0 ||
+              symptomsDescription.trim().length > 0 ||
+              uploadedReportFile !== null) ? (
+              <div className="border-border bg-muted/20 space-y-4 rounded-2xl border p-4">
+                <div>
+                  <h3 className="text-primary flex items-center gap-1.5 text-sm font-bold">
+                    <FileText aria-hidden="true" className="text-accent size-4" />
+                    Appointment Medical Details
+                  </h3>
+                  <p className="text-muted-foreground mt-0.5 text-xs">
+                    Entered specifically for this consultation. Your 5-minute
+                    slot hold starts only after you submit.
+                  </p>
+                </div>
+
+                {/* Autofilled Patient Profile Info */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label
+                      htmlFor="intake-patient-name"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Patient Name
+                    </label>
+                    <input
+                      id="intake-patient-name"
+                      type="text"
+                      readOnly
+                      value={session?.user?.name ?? ""}
+                      className="border-border bg-muted text-muted-foreground mt-1 w-full rounded-lg border px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="intake-patient-email"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="intake-patient-email"
+                      type="email"
+                      readOnly
+                      value={session?.user?.email ?? ""}
+                      className="border-border bg-muted text-muted-foreground mt-1 w-full rounded-lg border px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="intake-patient-phone"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Phone Number
+                    </label>
+                    <input
+                      id="intake-patient-phone"
+                      type="tel"
+                      value={effectivePhone}
+                      onChange={(e) => {
+                        setPhoneTouched(true);
+                        setPatientPhone(e.target.value);
+                      }}
+                      placeholder="+8801XXXXXXXXX"
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-2.5 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Required Clinical Intake */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="intake-reason"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Reason for Visit{" "}
+                      <span className="text-destructive">*</span>
+                    </label>
+                    <input
+                      id="intake-reason"
+                      type="text"
+                      value={reasonForVisit}
+                      onChange={(e) => {
+                        setReasonForVisit(e.target.value);
+                        if (formErrors.reasonForVisit) {
+                          setFormErrors((prev) => ({
+                            ...prev,
+                            reasonForVisit: undefined,
+                          }));
+                        }
+                      }}
+                      placeholder="e.g., Persistent chest tightness, follow-up review"
+                      maxLength={200}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none sm:text-sm"
+                    />
+                    {formErrors.reasonForVisit ? (
+                      <p className="text-destructive mt-1 text-[11px]">
+                        {formErrors.reasonForVisit}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="intake-symptoms"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Describe Symptoms{" "}
+                      <span className="text-destructive">*</span>
+                    </label>
+                    <textarea
+                      id="intake-symptoms"
+                      rows={3}
+                      value={symptomsDescription}
+                      onChange={(e) => {
+                        setSymptomsDescription(e.target.value);
+                        if (formErrors.symptomsDescription) {
+                          setFormErrors((prev) => ({
+                            ...prev,
+                            symptomsDescription: undefined,
+                          }));
+                        }
+                      }}
+                      placeholder="Describe what you are experiencing, severity, and triggers..."
+                      maxLength={2000}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none sm:text-sm"
+                    />
+                    {formErrors.symptomsDescription ? (
+                      <p className="text-destructive mt-1 text-[11px]">
+                        {formErrors.symptomsDescription}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="intake-duration"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Symptom Duration (Optional)
+                    </label>
+                    <input
+                      id="intake-duration"
+                      type="text"
+                      value={symptomDuration}
+                      onChange={(e) => setSymptomDuration(e.target.value)}
+                      placeholder="e.g., 3 days, 2 weeks"
+                      maxLength={120}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="intake-allergies"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Allergies (Optional)
+                    </label>
+                    <input
+                      id="intake-allergies"
+                      type="text"
+                      value={allergies}
+                      onChange={(e) => setAllergies(e.target.value)}
+                      placeholder="e.g., Penicillin, dust, none"
+                      maxLength={1000}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="intake-history"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Medical History (Optional)
+                    </label>
+                    <textarea
+                      id="intake-history"
+                      rows={2}
+                      value={medicalHistory}
+                      onChange={(e) => setMedicalHistory(e.target.value)}
+                      placeholder="Relevant past conditions or surgeries"
+                      maxLength={2000}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="intake-medications"
+                      className="text-primary block text-xs font-medium"
+                    >
+                      Current Medications (Optional)
+                    </label>
+                    <textarea
+                      id="intake-medications"
+                      rows={2}
+                      value={currentMedications}
+                      onChange={(e) => setCurrentMedications(e.target.value)}
+                      placeholder="List current medicines or dosages"
+                      maxLength={2000}
+                      disabled={isBooking}
+                      className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Optional Medical Reports */}
+                <div className="border-border space-y-3 border-t pt-3">
+                  <p className="text-primary text-xs font-semibold">
+                    Medical Reports (Optional)
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="intake-report-notes"
+                        className="text-primary block text-xs font-medium"
+                      >
+                        Written Report Details
+                      </label>
+                      <textarea
+                        id="intake-report-notes"
+                        rows={2}
+                        value={reportNotes}
+                        onChange={(e) => setReportNotes(e.target.value)}
+                        placeholder="Summarize lab results, vitals, or imaging findings"
+                        maxLength={2000}
+                        disabled={isBooking}
+                        className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="intake-report-url"
+                        className="text-primary block text-xs font-medium"
+                      >
+                        External Report Link
+                      </label>
+                      <input
+                        id="intake-report-url"
+                        type="url"
+                        value={reportUrl}
+                        onChange={(e) => {
+                          setReportUrl(e.target.value);
+                          if (formErrors.reportUrl) {
+                            setFormErrors((prev) => ({
+                              ...prev,
+                              reportUrl: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="https://..."
+                        maxLength={500}
+                        disabled={isBooking}
+                        className="border-border bg-background text-foreground focus:border-primary mt-1 w-full rounded-lg border px-3 py-2 text-xs focus:outline-none"
+                      />
+                      {formErrors.reportUrl ? (
+                        <p className="text-destructive mt-1 text-[11px]">
+                          {formErrors.reportUrl}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div>
+                      <span className="text-primary block text-xs font-medium">
+                        Upload Report File (Max 1 file · 5 MB)
+                      </span>
+                      <div className="mt-1">
+                        {uploadedReportFile ? (
+                          <div className="border-border bg-background flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+                            <span className="text-primary flex min-w-0 items-center gap-1.5 truncate font-medium">
+                              <Paperclip
+                                aria-hidden="true"
+                                className="text-accent size-3.5 shrink-0"
+                              />
+                              <span className="truncate">
+                                {uploadedReportFile.originalName}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isBooking || isUploadingReport}
+                              onClick={() => setUploadedReportFile(null)}
+                              aria-label="Remove uploaded report file"
+                              className="text-destructive hover:bg-destructive/10 shrink-0 rounded p-1"
+                            >
+                              <Trash2 aria-hidden="true" className="size-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label
+                            htmlFor="intake-report-file"
+                            className={cn(
+                              "border-border bg-background text-primary hover:bg-muted/50 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-colors",
+                              (isBooking || isUploadingReport) &&
+                                "pointer-events-none opacity-60",
+                            )}
+                          >
+                            {isUploadingReport ? (
+                              <LoaderCircle
+                                aria-hidden="true"
+                                className="size-3.5 animate-spin motion-reduce:animate-none"
+                              />
+                            ) : (
+                              <Upload
+                                aria-hidden="true"
+                                className="text-accent size-3.5"
+                              />
+                            )}
+                            <span>
+                              {isUploadingReport
+                                ? "Uploading..."
+                                : "Attach JPG, PNG, WebP or PDF"}
+                            </span>
+                            <input
+                              id="intake-report-file"
+                              type="file"
+                              accept={REPORT_ACCEPT}
+                              disabled={isBooking || isUploadingReport}
+                              onChange={(e) => void handleReportFileChange(e)}
+                              className="sr-only"
+                            />
+                          </label>
+                        )}
+                      </div>
+                      {reportUploadError ? (
+                        <p className="text-destructive mt-1 text-[11px]">
+                          {reportUploadError}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             {bookingError ? (
               <div
                 role="alert"
@@ -841,6 +1319,7 @@ export function DoctorBookingModal({
                 disabled={
                   !selectedSlot ||
                   isBooking ||
+                  isUploadingReport ||
                   isLoadingSlots ||
                   !isAuthenticatedPatient
                 }

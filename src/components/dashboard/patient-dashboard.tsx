@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { DoctorDirectory } from "@/components/doctors/doctor-directory";
 import {
   SectionCard,
   StatusBadge,
@@ -1186,41 +1187,7 @@ export function PatientDashboard({
   if (activeSection === "specialists") {
     return (
       <div className="space-y-6">
-        <SectionCard
-          id="specialists"
-          title="Find Specialists"
-          description="Browse verified CareNest doctors and reserve a consultation slot"
-          action={
-            <Search aria-hidden="true" className="text-accent size-5 shrink-0" />
-          }
-        >
-          <div className="border-border bg-secondary/40 flex flex-col gap-5 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex items-start gap-3.5">
-              <span className="border-border bg-card text-primary flex size-11 shrink-0 items-center justify-center rounded-xl border">
-                <Search aria-hidden="true" className="size-5" />
-              </span>
-              <div>
-                <p className="text-primary text-base font-bold">
-                  Explore Verified Specialists
-                </p>
-                <p className="text-muted-foreground mt-1 max-w-lg text-xs leading-relaxed sm:text-sm">
-                  Filter by department or city, view available consultation
-                  slots, and book online or in-person visits.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/doctors"
-              className={cn(
-                buttonVariants({ variant: "default", size: "sm" }),
-                "w-full shrink-0 gap-1.5 sm:w-auto",
-              )}
-            >
-              Browse Doctors Directory
-              <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
-        </SectionCard>
+        <DoctorDirectory embedded />
       </div>
     );
   }

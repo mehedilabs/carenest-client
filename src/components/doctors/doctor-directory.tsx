@@ -23,6 +23,8 @@ import { DoctorBookingModal } from "@/components/doctors/doctor-booking-modal";
 import { Button } from "@/components/ui/button";
 import {
   listApprovedDoctors,
+  type DoctorSortBy,
+  type DoctorSortOrder,
   type DoctorsPaginationMeta,
   type PublicDoctor,
 } from "@/lib/api-client";
@@ -30,6 +32,18 @@ import { cn } from "@/lib/utils";
 
 const PAGE_LIMIT = 12;
 const SEARCH_DEBOUNCE_MS = 350;
+
+const DEFAULT_SORT_BY: DoctorSortBy = "newest";
+const DEFAULT_SORT_ORDER: DoctorSortOrder = "desc";
+
+const SORT_OPTIONS = [
+  { value: "newest:desc", label: "Newest first" },
+  { value: "newest:asc", label: "Oldest first" },
+  { value: "rating:desc", label: "Rating: High to Low" },
+  { value: "rating:asc", label: "Rating: Low to High" },
+  { value: "fee:asc", label: "Consultation fee: Low to High" },
+  { value: "fee:desc", label: "Consultation fee: High to Low" },
+] as const;
 
 const DEFAULT_PAGINATION: DoctorsPaginationMeta = {
   page: 1,
@@ -45,6 +59,49 @@ function parsePositivePage(rawPage: string | null): number {
 
   const parsed = Number(rawPage);
   return parsed >= 1 ? parsed : 1;
+}
+
+function parseFeeInput(rawFee: string): number | null {
+  const trimmed = rawFee.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    return Number.NaN;
+  }
+
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : Number.NaN;
+}
+
+function normalizeFeeQueryValue(rawFee: string): string {
+  const parsed = parseFeeInput(rawFee);
+  if (parsed === null) {
+    return "";
+  }
+  if (Number.isNaN(parsed)) {
+    return "";
+  }
+  return String(parsed);
+}
+
+function resolveDoctorSort(
+  rawSortBy: string | null,
+  rawSortOrder: string | null,
+): { sortBy: DoctorSortBy; sortOrder: DoctorSortOrder; value: string } {
+  const sortBy: DoctorSortBy =
+    rawSortBy === "fee" || rawSortBy === "rating" || rawSortBy === "newest"
+      ? rawSortBy
+      : DEFAULT_SORT_BY;
+  const fallbackOrder: DoctorSortOrder =
+    sortBy === "fee" ? "asc" : DEFAULT_SORT_ORDER;
+  const sortOrder: DoctorSortOrder =
+    rawSortOrder === "asc" || rawSortOrder === "desc"
+      ? rawSortOrder
+      : fallbackOrder;
+
+  return { sortBy, sortOrder, value: `${sortBy}:${sortOrder}` };
 }
 
 function DoctorAvatar({
@@ -217,7 +274,11 @@ function DoctorCard({
   );
 }
 
-export function DoctorDirectory() {
+export function DoctorDirectory({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -226,8 +287,30 @@ export function DoctorDirectory() {
   const urlDepartment = searchParams.get("department")?.trim() ?? "";
   const urlCity = searchParams.get("city")?.trim() ?? "";
   const urlPage = parsePositivePage(searchParams.get("page"));
+  const rawUrlMinFee = searchParams.get("minFee")?.trim() ?? "";
+  const rawUrlMaxFee = searchParams.get("maxFee")?.trim() ?? "";
+  const parsedRawUrlMinFee = parseFeeInput(rawUrlMinFee);
+  const parsedRawUrlMaxFee = parseFeeInput(rawUrlMaxFee);
+  const urlMinFee =
+    parsedRawUrlMinFee !== null && !Number.isNaN(parsedRawUrlMinFee)
+      ? parsedRawUrlMinFee
+      : null;
+  const urlMaxFee =
+    parsedRawUrlMaxFee !== null && !Number.isNaN(parsedRawUrlMaxFee)
+      ? parsedRawUrlMaxFee
+      : null;
+  const urlSort = resolveDoctorSort(
+    searchParams.get("sortBy"),
+    searchParams.get("sortOrder"),
+  );
 
   const [searchInput, setSearchInput] = useState(urlSearch);
+  const [minFeeInput, setMinFeeInput] = useState(() =>
+    normalizeFeeQueryValue(rawUrlMinFee),
+  );
+  const [maxFeeInput, setMaxFeeInput] = useState(() =>
+    normalizeFeeQueryValue(rawUrlMaxFee),
+  );
   const [doctors, setDoctors] = useState<PublicDoctor[]>([]);
   const [pagination, setPagination] =
     useState<DoctorsPaginationMeta>(DEFAULT_PAGINATION);
@@ -245,6 +328,10 @@ export function DoctorDirectory() {
       search?: string;
       department?: string;
       city?: string;
+      minFee?: string;
+      maxFee?: string;
+      sortBy?: DoctorSortBy;
+      sortOrder?: DoctorSortOrder;
       page?: number;
     }) => {
       const next = new URLSearchParams(searchParams.toString());
@@ -273,6 +360,44 @@ export function DoctorDirectory() {
           next.set("city", trimmed);
         } else {
           next.delete("city");
+        }
+      }
+
+      if (updates.minFee !== undefined) {
+        const normalized = normalizeFeeQueryValue(updates.minFee);
+        if (normalized) {
+          next.set("minFee", normalized);
+        } else {
+          next.delete("minFee");
+        }
+      }
+
+      if (updates.maxFee !== undefined) {
+        const normalized = normalizeFeeQueryValue(updates.maxFee);
+        if (normalized) {
+          next.set("maxFee", normalized);
+        } else {
+          next.delete("maxFee");
+        }
+      }
+
+      if (updates.sortBy !== undefined || updates.sortOrder !== undefined) {
+        const currentSort = resolveDoctorSort(
+          searchParams.get("sortBy"),
+          searchParams.get("sortOrder"),
+        );
+        const nextSortBy = updates.sortBy ?? currentSort.sortBy;
+        const nextSortOrder = updates.sortOrder ?? currentSort.sortOrder;
+
+        if (
+          nextSortBy === DEFAULT_SORT_BY &&
+          nextSortOrder === DEFAULT_SORT_ORDER
+        ) {
+          next.delete("sortBy");
+          next.delete("sortOrder");
+        } else {
+          next.set("sortBy", nextSortBy);
+          next.set("sortOrder", nextSortOrder);
         }
       }
 
@@ -306,6 +431,45 @@ export function DoctorDirectory() {
     return () => window.clearTimeout(timer);
   }, [searchInput, updateQueryParams, urlSearch]);
 
+  // Debounce consultation fee range updates to URL query parameters
+  useEffect(() => {
+    const parsedMin = parseFeeInput(minFeeInput);
+    const parsedMax = parseFeeInput(maxFeeInput);
+
+    if (
+      Number.isNaN(parsedMin) ||
+      Number.isNaN(parsedMax) ||
+      (parsedMin !== null && parsedMax !== null && parsedMin > parsedMax)
+    ) {
+      return;
+    }
+
+    const normalizedMin = parsedMin === null ? "" : String(parsedMin);
+    const normalizedMax = parsedMax === null ? "" : String(parsedMax);
+    const currentMin = normalizeFeeQueryValue(rawUrlMinFee);
+    const currentMax = normalizeFeeQueryValue(rawUrlMaxFee);
+
+    if (normalizedMin === currentMin && normalizedMax === currentMax) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      updateQueryParams({
+        minFee: normalizedMin,
+        maxFee: normalizedMax,
+        page: 1,
+      });
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    minFeeInput,
+    maxFeeInput,
+    rawUrlMinFee,
+    rawUrlMaxFee,
+    updateQueryParams,
+  ]);
+
   // Fetch doctors whenever URL query parameters or manual refresh change
   useEffect(() => {
     const controller = new AbortController();
@@ -314,11 +478,32 @@ export function DoctorDirectory() {
       setIsLoading(true);
       setErrorMessage(null);
 
+      if (
+        urlMinFee !== null &&
+        urlMaxFee !== null &&
+        urlMinFee > urlMaxFee
+      ) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setDoctors([]);
+        setPagination(DEFAULT_PAGINATION);
+        setErrorMessage(
+          "Minimum consultation fee cannot be greater than maximum consultation fee.",
+        );
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const result = await listApprovedDoctors({
           search: urlSearch || undefined,
           department: urlDepartment || undefined,
           city: urlCity || undefined,
+          ...(urlMinFee !== null ? { minFee: urlMinFee } : {}),
+          ...(urlMaxFee !== null ? { maxFee: urlMaxFee } : {}),
+          sortBy: urlSort.sortBy,
+          sortOrder: urlSort.sortOrder,
           page: urlPage,
           limit: PAGE_LIMIT,
           signal: controller.signal,
@@ -372,7 +557,17 @@ export function DoctorDirectory() {
     void fetchDoctors();
 
     return () => controller.abort();
-  }, [urlSearch, urlDepartment, urlCity, urlPage, refreshTick]);
+  }, [
+    urlSearch,
+    urlDepartment,
+    urlCity,
+    urlMinFee,
+    urlMaxFee,
+    urlSort.sortBy,
+    urlSort.sortOrder,
+    urlPage,
+    refreshTick,
+  ]);
 
   const departmentOptions = useMemo(() => {
     const set = new Set(knownDepartments);
@@ -390,19 +585,63 @@ export function DoctorDirectory() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [knownCities, urlCity]);
 
-  const hasActiveFilters = Boolean(urlSearch || urlDepartment || urlCity);
+  const parsedInputMinFee = parseFeeInput(minFeeInput);
+  const parsedInputMaxFee = parseFeeInput(maxFeeInput);
+  let feeInputError: string | null = null;
+
+  if (
+    Number.isNaN(parsedInputMinFee) ||
+    Number.isNaN(parsedInputMaxFee)
+  ) {
+    feeInputError = "Enter a valid fee amount (0 or greater).";
+  } else if (
+    parsedInputMinFee !== null &&
+    parsedInputMaxFee !== null &&
+    parsedInputMinFee > parsedInputMaxFee
+  ) {
+    feeInputError = "Minimum fee cannot be greater than maximum fee.";
+  }
+
+  const hasActiveFilters = Boolean(
+    urlSearch ||
+      urlDepartment ||
+      urlCity ||
+      urlMinFee !== null ||
+      urlMaxFee !== null ||
+      urlSort.sortBy !== DEFAULT_SORT_BY ||
+      urlSort.sortOrder !== DEFAULT_SORT_ORDER,
+  );
 
   function handleClearFilters() {
     setSearchInput("");
-    router.replace(pathname, { scroll: false });
+    setMinFeeInput("");
+    setMaxFeeInput("");
+    updateQueryParams({
+      search: "",
+      department: "",
+      city: "",
+      minFee: "",
+      maxFee: "",
+      sortBy: DEFAULT_SORT_BY,
+      sortOrder: DEFAULT_SORT_ORDER,
+      page: 1,
+    });
   }
 
   return (
     <section
+      id={embedded ? "specialists" : undefined}
       aria-labelledby="doctors-directory-heading"
-      className="bg-muted/40 min-h-[calc(100vh-4rem)]"
+      className={cn(
+        !embedded && "bg-muted/40 min-h-[calc(100vh-4rem)]",
+      )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <div
+        className={cn(
+          "mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10",
+          embedded && "max-w-none px-0 py-0",
+        )}
+      >
         {/* Header */}
         <div className="border-border bg-card mb-6 flex flex-col gap-4 rounded-2xl border p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">
@@ -450,9 +689,9 @@ export function DoctorDirectory() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="border-border bg-card mb-6 rounded-2xl border p-4 shadow-xs sm:p-5">
+        <div className="border-border bg-card mb-6 space-y-3 rounded-2xl border p-4 shadow-xs sm:p-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="lg:col-span-5">
+            <div className="sm:col-span-2 lg:col-span-5">
               <label
                 htmlFor="doctor-search"
                 className="text-primary mb-1.5 block text-xs font-semibold"
@@ -529,18 +768,109 @@ export function DoctorDirectory() {
               </select>
             </div>
 
-            <div className="flex items-end lg:col-span-1">
+            <div className="flex items-end sm:col-span-2 lg:col-span-1">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleClearFilters}
-                disabled={!hasActiveFilters && !searchInput.trim()}
+                disabled={
+                  !hasActiveFilters &&
+                  !searchInput.trim() &&
+                  !minFeeInput.trim() &&
+                  !maxFeeInput.trim()
+                }
                 className="h-10 w-full gap-1 px-3"
                 title="Clear search and filters"
               >
                 <X aria-hidden="true" className="size-4" />
                 <span className="lg:sr-only">Clear</span>
               </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="lg:col-span-3">
+              <label
+                htmlFor="doctor-min-fee"
+                className="text-primary mb-1.5 block text-xs font-semibold"
+              >
+                Minimum fee (BDT)
+              </label>
+              <input
+                id="doctor-min-fee"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={50}
+                value={minFeeInput}
+                onChange={(event) => setMinFeeInput(event.target.value)}
+                placeholder="0"
+                aria-invalid={Number.isNaN(parsedInputMinFee)}
+                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+              />
+            </div>
+
+            <div className="lg:col-span-3">
+              <label
+                htmlFor="doctor-max-fee"
+                className="text-primary mb-1.5 block text-xs font-semibold"
+              >
+                Maximum fee (BDT)
+              </label>
+              <input
+                id="doctor-max-fee"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={50}
+                value={maxFeeInput}
+                onChange={(event) => setMaxFeeInput(event.target.value)}
+                placeholder="Any"
+                aria-invalid={Number.isNaN(parsedInputMaxFee)}
+                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+              />
+            </div>
+
+            <div className="lg:col-span-3">
+              <label
+                htmlFor="doctor-sort"
+                className="text-primary mb-1.5 block text-xs font-semibold"
+              >
+                Sort by
+              </label>
+              <select
+                id="doctor-sort"
+                value={urlSort.value}
+                onChange={(event) => {
+                  const [sortBy, sortOrder] = event.target.value.split(":") as [
+                    DoctorSortBy,
+                    DoctorSortOrder,
+                  ];
+                  updateQueryParams({ sortBy, sortOrder, page: 1 });
+                }}
+                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-end sm:col-span-2 lg:col-span-3">
+              {feeInputError ? (
+                <p
+                  role="alert"
+                  className="text-destructive pb-2 text-xs leading-5 font-medium"
+                >
+                  {feeInputError}
+                </p>
+              ) : (
+                <p className="text-muted-foreground pb-2 text-xs leading-5">
+                  Leave a fee field empty for no limit.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -589,7 +919,7 @@ export function DoctorDirectory() {
             </h2>
             <p className="text-muted-foreground mt-1.5 text-sm leading-6">
               {hasActiveFilters
-                ? "Try adjusting your search keywords, department, or city filter."
+                ? "Try adjusting your search keywords, department, city, fee range, or sort option."
                 : "Approved doctors will appear here as soon as their applications are verified by a CareNest administrator."}
             </p>
             {hasActiveFilters ? (

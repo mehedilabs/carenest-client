@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   CalendarCheck,
   ChevronDown,
@@ -145,8 +146,24 @@ function HeroAnimation() {
 }
 
 export function HeroSection() {
+  const router = useRouter();
+
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const search = String(formData.get("search") ?? "").trim();
+    const city = String(formData.get("city") ?? "").trim();
+    const params = new URLSearchParams();
+
+    if (search) {
+      params.set("search", search);
+    }
+    if (city) {
+      params.set("city", city);
+    }
+
+    const queryString = params.toString();
+    router.push(queryString ? `/doctors?${queryString}` : "/doctors");
   };
 
   return (
@@ -180,7 +197,7 @@ export function HeroSection() {
               />
               <select
                 id="specialty"
-                name="specialty"
+                name="search"
                 defaultValue=""
                 className={selectClass}
               >

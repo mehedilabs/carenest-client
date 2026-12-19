@@ -167,10 +167,17 @@ export interface DoctorsPaginationMeta {
   totalPages: number;
 }
 
+export type DoctorSortBy = "newest" | "fee" | "rating";
+export type DoctorSortOrder = "asc" | "desc";
+
 export interface DoctorsListQuery {
   search?: string;
   department?: string;
   city?: string;
+  minFee?: number;
+  maxFee?: number;
+  sortBy?: DoctorSortBy;
+  sortOrder?: DoctorSortOrder;
   page?: number;
   limit?: number;
   signal?: AbortSignal;
@@ -408,6 +415,26 @@ export async function listApprovedDoctors(
   }
   if (query.city?.trim()) {
     params.set("city", query.city.trim());
+  }
+  if (
+    typeof query.minFee === "number" &&
+    Number.isFinite(query.minFee) &&
+    query.minFee >= 0
+  ) {
+    params.set("minFee", String(query.minFee));
+  }
+  if (
+    typeof query.maxFee === "number" &&
+    Number.isFinite(query.maxFee) &&
+    query.maxFee >= 0
+  ) {
+    params.set("maxFee", String(query.maxFee));
+  }
+  if (query.sortBy) {
+    params.set("sortBy", query.sortBy);
+  }
+  if (query.sortOrder) {
+    params.set("sortOrder", query.sortOrder);
   }
   if (query.page && query.page >= 1) {
     params.set("page", String(query.page));

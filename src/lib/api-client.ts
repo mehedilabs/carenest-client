@@ -373,6 +373,14 @@ export interface CheckoutSessionResult {
   appointment: PatientAppointment;
 }
 
+export interface PaymentResult {
+  appointment: PatientAppointment;
+  payment: PaymentRecord | null;
+  patientName: string;
+  retryEligible: boolean;
+  retryReason: string | null;
+}
+
 async function parseApiResponse<T>(response: Response): Promise<T> {
   let payload: ApiEnvelope<T> | null = null;
   try {
@@ -735,6 +743,14 @@ export async function createPaymentCheckoutSession(
     method: "POST",
     body: JSON.stringify({ appointmentId }),
   });
+}
+
+export async function getPaymentResult(
+  appointmentId: string,
+): Promise<PaymentResult> {
+  return fetchExpressApi<PaymentResult>(
+    `/payments/result/${encodeURIComponent(appointmentId)}`,
+  );
 }
 
 export async function listMyAppointments(): Promise<PatientAppointment[]> {

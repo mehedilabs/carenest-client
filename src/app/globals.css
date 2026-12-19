@@ -70,58 +70,58 @@
   color-scheme: light;
 
   /* CareNest Brand Colors */
-  --brand-primary: #34445C;
-  --brand-accent: #A98265;
-  --brand-sand: #EAE3D9;
-  --brand-ivory: #FAF9F6;
+  --brand-primary: #123C46;
+  --brand-accent: #16A6A0;
+  --brand-mint: #EAF6F4;
+  --brand-white: #FFFFFF;
 
   /* Light Theme */
-  --background: #FAF9F6;
-  --foreground: #34445C;
+  --background: #FFFFFF;
+  --foreground: #18343A;
 
   --card: #FFFFFF;
-  --card-foreground: #34445C;
+  --card-foreground: #18343A;
 
   --popover: #FFFFFF;
-  --popover-foreground: #34445C;
+  --popover-foreground: #18343A;
 
-  --primary: #34445C;
+  --primary: #123C46;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #EAE3D9;
-  --secondary-foreground: #34445C;
+  --secondary: #EAF6F4;
+  --secondary-foreground: #123C46;
 
-  --muted: #F1EEE9;
-  --muted-foreground: #77736D;
+  --muted: #F3F8F7;
+  --muted-foreground: #647A7D;
 
-  --accent: #A98265;
+  --accent: #16A6A0;
   --accent-foreground: #FFFFFF;
 
-  --destructive: #C44747;
+  --destructive: #DC2626;
 
-  --border: #E5DED4;
-  --input: #DED6CC;
-  --ring: #A98265;
+  --border: #DCE9E7;
+  --input: #DCE9E7;
+  --ring: #16A6A0;
 
   /* Charts */
-  --chart-1: #34445C;
-  --chart-2: #A98265;
-  --chart-3: #8B9AAB;
-  --chart-4: #C5AE98;
-  --chart-5: #77736D;
+  --chart-1: #123C46;
+  --chart-2: #16A6A0;
+  --chart-3: #6BBFAD;
+  --chart-4: #A5D9CB;
+  --chart-5: #647A7D;
 
   /* Layout */
   --radius: 0.75rem;
 
   /* Sidebar */
-  --sidebar: #F4F1EB;
-  --sidebar-foreground: #34445C;
-  --sidebar-primary: #34445C;
+  --sidebar: #F7FBFA;
+  --sidebar-foreground: #18343A;
+  --sidebar-primary: #123C46;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EAE3D9;
-  --sidebar-accent-foreground: #34445C;
-  --sidebar-border: #E5DED4;
-  --sidebar-ring: #A98265;
+  --sidebar-accent: #EAF6F4;
+  --sidebar-accent-foreground: #123C46;
+  --sidebar-border: #DCE9E7;
+  --sidebar-ring: #16A6A0;
 
   /* Admin Dashboard — CareNest Brand Palette */
   --admin-ink: var(--primary);
@@ -131,10 +131,10 @@
   --admin-line: var(--border);
   --admin-muted: var(--muted-foreground);
   --admin-moss: var(--primary);
-  --admin-sage: #8B9AAB;
+  --admin-sage: var(--accent);
   --admin-mint: var(--secondary);
   --admin-coral: var(--accent);
-  --admin-gold: #C5AE98;
+  --admin-gold: var(--accent);
 }
 
 @layer base {
@@ -161,41 +161,49 @@
 
 @layer utilities {
   .admin-canvas {
-    background-color: var(--admin-paper);
+    background-color: var(--background);
     background-image:
       radial-gradient(
-        circle at 8% 0%,
-        color-mix(in srgb, var(--accent) 7%, transparent),
-        transparent 26rem
+        circle at 0% 0%,
+        color-mix(in srgb, var(--accent) 6%, transparent),
+        transparent 24rem
       ),
       radial-gradient(
-        circle at 96% 4%,
-        color-mix(in srgb, var(--primary) 5%, transparent),
+        circle at 100% 0%,
+        color-mix(in srgb, var(--primary) 4%, transparent),
         transparent 28rem
-      ),
-      linear-gradient(
-        color-mix(in srgb, var(--foreground) 2.5%, transparent) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--foreground) 2.5%, transparent) 1px,
-        transparent 1px
       );
-    background-size: auto, auto, 32px 32px, 32px 32px;
+  }
+
+  .dash-canvas {
+    background-color: color-mix(in srgb, var(--muted) 55%, var(--background));
+  }
+
+  .dash-hero-soft {
+    background:
+      radial-gradient(
+        circle at 96% 0%,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent 20rem
+      ),
+      linear-gradient(
+        135deg,
+        var(--card) 0%,
+        color-mix(in srgb, var(--secondary) 68%, var(--card)) 100%
+      );
   }
 
   .admin-hero {
     background:
       radial-gradient(
-        circle at 90% 8%,
-        color-mix(in srgb, var(--accent) 20%, transparent),
-        transparent 16rem
+        circle at 92% 4%,
+        color-mix(in srgb, var(--accent) 30%, transparent),
+        transparent 18rem
       ),
       linear-gradient(
         135deg,
         var(--primary) 0%,
-        color-mix(in srgb, var(--primary) 88%, var(--accent)) 58%,
+        color-mix(in srgb, var(--primary) 82%, var(--accent)) 62%,
         var(--primary) 100%
       );
   }
@@ -203,7 +211,7 @@
   .admin-panel-shadow {
     box-shadow:
       0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent),
-      0 22px 55px -38px color-mix(in srgb, var(--primary) 24%, transparent);
+      0 18px 45px -34px color-mix(in srgb, var(--primary) 28%, transparent);
   }
 
   .admin-sheet-scroll {

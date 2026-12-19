@@ -71,15 +71,15 @@ function DocumentPreview({
 }) {
   if (!url) {
     return (
-      <div className="border-admin-line bg-[#f7f3e9] text-admin-muted flex h-56 items-center justify-center rounded-2xl border text-xs">
+      <div className="border-admin-line bg-muted/40 text-admin-muted flex h-56 items-center justify-center rounded-2xl border text-xs">
         No license document URL was attached to this application.
       </div>
     );
   }
 
   return (
-    <div className="border-admin-line overflow-hidden rounded-2xl border bg-[#efe9db]">
-      <div className="border-admin-line bg-[#fbf8f0] flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
+    <div className="border-admin-line overflow-hidden rounded-2xl border bg-muted">
+      <div className="border-admin-line bg-muted/40 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
         <span className="text-admin-muted inline-flex items-center gap-1.5 text-[11px] font-semibold">
           <FileText aria-hidden="true" className="size-3.5" />
           Submitted document preview
@@ -129,7 +129,7 @@ function DetailRow({
   return (
     <div
       className={cn(
-        "border-admin-line/80 bg-[#fbf8f0] rounded-2xl border p-3.5",
+        "border-admin-line/80 bg-muted/40 rounded-2xl border p-3.5",
         wide && "sm:col-span-2",
       )}
     >
@@ -506,7 +506,7 @@ export function AdminVerification() {
                       "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-[#f3efe4] text-admin-muted",
+                        : "bg-secondary text-admin-muted",
                     )}
                   >
                     {counts[tab.value]}
@@ -556,7 +556,7 @@ export function AdminVerification() {
                     setStatusFilter("ALL");
                     setPage(1);
                   }}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 rounded-xl"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 rounded-xl"
                 >
                   Clear
                 </Button>
@@ -589,7 +589,7 @@ export function AdminVerification() {
                     setStatusFilter("ALL");
                     setPage(1);
                   }}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4]"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary"
                 >
                   Reset filters
                 </Button>
@@ -605,7 +605,7 @@ export function AdminVerification() {
                 return (
                   <article
                     key={application.id}
-                    className="border-admin-line/80 bg-admin-surface hover:border-admin-moss/35 grid gap-4 rounded-2xl border p-4 transition-[border-color,box-shadow,transform] duration-200 hover:shadow-[0_18px_36px_-30px_rgba(16,45,39,0.45)] sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_auto] lg:items-center"
+                    className="border-admin-line/80 bg-admin-surface hover:border-admin-moss/35 grid gap-4 rounded-2xl border p-4 transition-[border-color,box-shadow,transform] duration-200 hover:shadow-md sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_auto] lg:items-center"
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <AdminAvatar
@@ -669,7 +669,7 @@ export function AdminVerification() {
                         type="button"
                         variant="outline"
                         onClick={() => openApplication(application)}
-                        className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-9 gap-1.5 rounded-xl"
+                        className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1.5 rounded-xl"
                       >
                         {application.status === "PENDING" ? "Review" : "View"}
                         <ArrowUpRight
@@ -693,19 +693,19 @@ export function AdminVerification() {
       </AdminPanel>
 
       {selectedApplication ? (
-        <div className="fixed inset-0 z-[70] flex justify-end">
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4">
           <button
             type="button"
             aria-label="Close application review"
             onClick={closeApplication}
             disabled={submitting !== null}
-            className="admin-overlay-enter bg-admin-ink/50 fixed inset-0 cursor-default backdrop-blur-[2px]"
+            className="admin-overlay-enter bg-primary/40 fixed inset-0 cursor-default backdrop-blur-[2px]"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-application-review-title"
-            className="admin-sheet-enter bg-admin-paper border-admin-line relative z-10 flex h-full w-full max-w-2xl flex-col overflow-hidden border-l shadow-2xl"
+            className="admin-dialog-enter admin-panel-shadow bg-card border-border relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border shadow-2xl sm:rounded-2xl"
           >
             <div className="border-admin-line bg-admin-surface flex items-start justify-between gap-4 border-b p-5 sm:p-6">
               <div className="min-w-0">
@@ -734,7 +734,7 @@ export function AdminVerification() {
                 onClick={closeApplication}
                 disabled={submitting !== null}
                 aria-label="Close application review"
-                className="text-admin-muted hover:bg-[#f3efe4] hover:text-admin-ink rounded-xl p-2 transition-colors disabled:opacity-40"
+                className="text-admin-muted hover:bg-secondary hover:text-admin-ink rounded-xl p-2 transition-colors disabled:opacity-40"
               >
                 <X aria-hidden="true" className="size-4.5" />
               </button>
@@ -837,18 +837,18 @@ export function AdminVerification() {
 
               {selectedApplication.status === "REJECTED" &&
               selectedApplication.rejectionReason ? (
-                <div className="border-[#efc9bd] bg-[#fae9e3] rounded-2xl border p-4">
-                  <p className="text-[#923a29] text-[10px] font-bold tracking-[0.16em] uppercase">
+                <div className="border-destructive/25 bg-destructive/10 rounded-2xl border p-4">
+                  <p className="text-destructive text-[10px] font-bold tracking-[0.16em] uppercase">
                     Rejection reason
                   </p>
-                  <p className="text-[#923a29] mt-1.5 text-sm leading-relaxed">
+                  <p className="text-destructive mt-1.5 text-sm leading-relaxed">
                     {selectedApplication.rejectionReason}
                   </p>
                 </div>
               ) : null}
 
               {selectedApplication.status !== "PENDING" ? (
-                <div className="border-admin-line flex items-start gap-3 rounded-2xl border border-dashed bg-[#fbf8f0] p-4 text-xs leading-relaxed text-admin-muted">
+                <div className="border-admin-line flex items-start gap-3 rounded-2xl border border-dashed bg-muted/40 p-4 text-xs leading-relaxed text-admin-muted">
                   <ClipboardCheck
                     aria-hidden="true"
                     className="text-admin-moss mt-0.5 size-4 shrink-0"
@@ -875,7 +875,7 @@ export function AdminVerification() {
                       openDecision("reject", selectedApplication)
                     }
                     disabled={submitting !== null}
-                    className="border-[#e3b8ab] text-[#923a29] hover:bg-[#f8e3dc] h-10 rounded-xl"
+                    className="border-destructive/30 text-destructive hover:bg-destructive/10 h-10 rounded-xl"
                   >
                     <XCircle aria-hidden="true" className="size-4" />
                     Reject application
@@ -886,7 +886,7 @@ export function AdminVerification() {
                       openDecision("approve", selectedApplication)
                     }
                     disabled={submitting !== null}
-                    className="bg-admin-moss hover:bg-[#185849] h-10 rounded-xl text-white"
+                    className="bg-admin-moss hover:bg-primary/90 h-10 rounded-xl text-white"
                   >
                     <CheckCircle2 aria-hidden="true" className="size-4" />
                     Approve doctor
@@ -897,7 +897,7 @@ export function AdminVerification() {
                   type="button"
                   variant="outline"
                   onClick={closeApplication}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 rounded-xl"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 rounded-xl"
                 >
                   Close review
                 </Button>
@@ -965,7 +965,7 @@ export function AdminVerification() {
               </p>
             </div>
           ) : (
-            <div className="border-admin-line bg-[#fbf8f0] flex items-start gap-3 rounded-2xl border p-4 text-xs leading-relaxed">
+            <div className="border-admin-line bg-muted/40 flex items-start gap-3 rounded-2xl border p-4 text-xs leading-relaxed">
               <CheckCircle2
                 aria-hidden="true"
                 className="text-admin-moss mt-0.5 size-4 shrink-0"

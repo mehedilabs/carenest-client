@@ -32,23 +32,23 @@ export type AdminPillTone =
   | "violet";
 
 const PILL_TONES: Record<AdminPillTone, string> = {
-  neutral: "border-[#d9d3c5] bg-[#f3efe4] text-[#5f6b65]",
-  success: "border-[#c7e1d2] bg-[#e7f4ec] text-[#1f6b4f]",
-  warning: "border-[#ecd8a6] bg-[#fbf2db] text-[#855c18]",
-  danger: "border-[#efc9bd] bg-[#fae9e3] text-[#a23e2b]",
-  info: "border-[#c6dce2] bg-[#e8f2f5] text-[#2a6274]",
-  accent: "border-[#f0d0be] bg-[#f9ebe3] text-[#b14f32]",
-  violet: "border-[#dcd2ec] bg-[#f2edf9] text-[#64498a]",
+  neutral: "border-border bg-muted text-muted-foreground",
+  success: "border-accent/25 bg-secondary text-primary",
+  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  danger: "border-destructive/25 bg-destructive/10 text-destructive",
+  info: "border-border bg-secondary text-primary",
+  accent: "border-accent/30 bg-accent/10 text-primary",
+  violet: "border-border bg-muted text-primary",
 };
 
 export const adminInputClass =
-  "h-10 w-full rounded-xl border border-admin-line bg-admin-surface px-3 text-sm text-admin-ink shadow-[inset_0_1px_2px_rgba(16,45,39,0.04)] outline-none transition placeholder:text-admin-muted/65 focus:border-admin-moss focus:ring-4 focus:ring-admin-mint/70 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const adminSelectClass =
-  "h-10 rounded-xl border border-admin-line bg-admin-surface px-3 text-sm text-admin-ink shadow-[inset_0_1px_2px_rgba(16,45,39,0.04)] outline-none transition focus:border-admin-moss focus:ring-4 focus:ring-admin-mint/70 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const adminPanelClass =
-  "admin-panel-shadow rounded-[26px] border border-admin-line bg-admin-surface";
+  "admin-panel-shadow min-w-0 rounded-2xl border border-border bg-card";
 
 export function AdminPageHeader({
   eyebrow,
@@ -62,20 +62,20 @@ export function AdminPageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0 max-w-3xl">
-        <p className="text-admin-coral flex items-center gap-2 text-[10px] font-bold tracking-[0.22em] uppercase sm:text-[11px]">
+        <p className="text-accent flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em] uppercase sm:text-[11px]">
           <span
             aria-hidden="true"
-            className="bg-admin-coral/60 h-px w-6 shrink-0"
+            className="bg-accent/60 h-px w-5 shrink-0"
           />
           {eyebrow}
         </p>
-        <h1 className="font-heading text-admin-ink mt-2 text-3xl leading-[1.05] font-bold tracking-[-0.04em] sm:text-4xl lg:text-[2.75rem]">
+        <h1 className="font-heading text-primary mt-1.5 text-2xl leading-tight font-bold tracking-tight sm:text-[1.75rem]">
           {title}
         </h1>
         {description ? (
-          <p className="text-admin-muted mt-3 max-w-2xl text-sm leading-relaxed sm:text-[15px]">
+          <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed">
             {description}
           </p>
         ) : null}
@@ -105,18 +105,18 @@ export function AdminPanel({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn(adminPanelClass, "min-w-0", className)}>
+    <section className={cn(adminPanelClass, className)}>
       <div className={cn("p-5 sm:p-6", bodyClassName)}>
         {title || description || action ? (
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               {title ? (
-                <h2 className="font-heading text-admin-ink text-lg font-bold tracking-[-0.02em] sm:text-xl">
+                <h2 className="font-heading text-primary text-base font-bold tracking-tight sm:text-lg">
                   {title}
                 </h2>
               ) : null}
               {description ? (
-                <p className="text-admin-muted mt-1 text-xs leading-relaxed sm:text-sm">
+                <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed sm:text-sm">
                   {description}
                 </p>
               ) : null}
@@ -148,7 +148,7 @@ export function AdminPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
         PILL_TONES[tone],
         className,
       )}
@@ -168,7 +168,7 @@ const AVATAR_SIZES = {
   sm: "size-8 rounded-lg text-[11px]",
   md: "size-10 rounded-xl text-xs",
   lg: "size-12 rounded-2xl text-sm",
-  xl: "size-16 rounded-[20px] text-lg",
+  xl: "size-16 rounded-2xl text-lg",
 } as const;
 
 export function AdminAvatar({
@@ -190,7 +190,7 @@ export function AdminAvatar({
   return (
     <span
       className={cn(
-        "bg-admin-mint text-admin-moss ring-admin-line/70 relative flex shrink-0 items-center justify-center overflow-hidden font-bold ring-1",
+        "bg-secondary text-primary border-border relative flex shrink-0 items-center justify-center overflow-hidden border font-bold",
         AVATAR_SIZES[size],
         className,
       )}
@@ -217,7 +217,7 @@ export function AdminSkeleton({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "animate-pulse rounded-2xl bg-[#e9e3d5] motion-reduce:animate-none",
+        "bg-muted animate-pulse rounded-2xl motion-reduce:animate-none",
         className,
       )}
     />
@@ -236,13 +236,13 @@ export function AdminErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#efc9bd] bg-[#fae9e3]/70 p-5 sm:flex-row sm:items-center"
+      className="border-destructive/25 bg-destructive/5 flex flex-col items-start justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5"
     >
-      <div className="text-[#923a29] flex items-start gap-3 text-sm">
+      <div className="text-destructive flex items-start gap-3 text-sm">
         <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <div>
           <p className="font-semibold">Something needs another look</p>
-          <p className="mt-0.5 text-xs leading-relaxed opacity-85 sm:text-sm">
+          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed sm:text-sm">
             {message}
           </p>
         </div>
@@ -253,7 +253,7 @@ export function AdminErrorState({
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="border-[#e3b8ab] bg-transparent text-[#923a29] hover:bg-[#f5dcd4]"
+          className="border-destructive/30 text-destructive hover:bg-destructive/10 gap-1.5 bg-transparent"
         >
           <RefreshCw aria-hidden="true" className="size-3.5" />
           {retryLabel}
@@ -275,14 +275,14 @@ export function AdminEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-admin-line bg-[#faf7ef] px-5 py-12 text-center">
-      <span className="bg-admin-mint text-admin-moss ring-admin-line/60 flex size-12 items-center justify-center rounded-2xl ring-1">
+    <div className="border-border bg-muted/30 flex flex-col items-center justify-center rounded-2xl border border-dashed px-5 py-10 text-center">
+      <span className="bg-secondary text-primary flex size-11 items-center justify-center rounded-xl">
         <Icon aria-hidden="true" className="size-5" />
       </span>
-      <p className="font-heading text-admin-ink mt-4 text-base font-bold">
+      <p className="font-heading text-primary mt-3 text-base font-bold">
         {title}
       </p>
-      <p className="text-admin-muted mt-1.5 max-w-md text-xs leading-relaxed sm:text-sm">
+      <p className="text-muted-foreground mt-1.5 max-w-md text-xs leading-relaxed sm:text-sm">
         {description}
       </p>
       {action ? <div className="mt-4">{action}</div> : null}
@@ -308,16 +308,16 @@ export function AdminPagination({
   const canGoNext = currentPage < totalPages && pagination.totalPages > 0;
 
   return (
-    <div className="border-admin-line/80 mt-5 flex flex-col gap-3 border-t pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-admin-muted">
+    <div className="border-border mt-5 flex flex-col gap-3 border-t pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-muted-foreground">
         Showing{" "}
-        <span className="text-admin-ink font-semibold">
+        <span className="text-primary font-semibold">
           {start}–{end}
         </span>{" "}
-        of <span className="text-admin-ink font-semibold">{pagination.total}</span>
+        of <span className="text-primary font-semibold">{pagination.total}</span>
       </p>
-      <div className="flex items-center gap-2">
-        <span className="bg-[#f3efe4] text-admin-ink rounded-lg px-2.5 py-1.5 font-semibold">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="bg-secondary text-primary rounded-lg px-2.5 py-1.5 font-semibold tabular-nums">
           Page {currentPage} of {totalPages}
         </span>
         <Button
@@ -326,7 +326,7 @@ export function AdminPagination({
           size="sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={disabled || !canGoPrevious}
-          className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-8"
+          className="border-border bg-background text-foreground hover:bg-secondary h-8"
         >
           <ChevronLeft aria-hidden="true" className="size-3.5" />
           Previous
@@ -337,7 +337,7 @@ export function AdminPagination({
           size="sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={disabled || !canGoNext}
-          className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-8"
+          className="border-border bg-background text-foreground hover:bg-secondary h-8"
         >
           Next
           <ChevronRight aria-hidden="true" className="size-3.5" />
@@ -397,7 +397,7 @@ export function AdminModal({
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
         aria-hidden="true"
-        className="admin-overlay-enter bg-admin-ink/50 fixed inset-0 backdrop-blur-[2px]"
+        className="admin-overlay-enter bg-primary/40 fixed inset-0 backdrop-blur-[2px]"
       />
       <button
         type="button"
@@ -416,27 +416,27 @@ export function AdminModal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "admin-dialog-enter admin-panel-shadow border-admin-line bg-admin-surface relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border sm:rounded-[28px]",
+          "admin-dialog-enter admin-panel-shadow border-border bg-card relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border sm:rounded-2xl",
           sizeClass,
         )}
       >
-        <div className="border-admin-line/80 flex items-start justify-between gap-4 border-b p-5 sm:p-6">
+        <div className="border-border/80 flex items-start justify-between gap-4 border-b p-5 sm:p-6">
           <div className="min-w-0">
             {eyebrow ? (
-              <p className="text-admin-coral text-[10px] font-bold tracking-[0.2em] uppercase">
+              <p className="text-accent text-[10px] font-semibold tracking-[0.16em] uppercase">
                 {eyebrow}
               </p>
             ) : null}
             <h2
               id={titleId}
-              className="font-heading text-admin-ink mt-1 text-xl font-bold tracking-[-0.02em]"
+              className="font-heading text-primary mt-1 text-lg font-bold tracking-tight sm:text-xl"
             >
               {title}
             </h2>
             {description ? (
               <div
                 id={descriptionId}
-                className="text-admin-muted mt-1.5 text-xs leading-relaxed sm:text-sm"
+                className="text-muted-foreground mt-1.5 text-xs leading-relaxed sm:text-sm"
               >
                 {description}
               </div>
@@ -447,7 +447,7 @@ export function AdminModal({
             onClick={onClose}
             disabled={closeDisabled}
             aria-label="Close dialog"
-            className="text-admin-muted hover:bg-[#f3efe4] hover:text-admin-ink rounded-xl p-2 transition-colors disabled:opacity-40"
+            className="text-muted-foreground hover:bg-muted hover:text-primary rounded-lg p-2 transition-colors disabled:opacity-40"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
@@ -460,7 +460,7 @@ export function AdminModal({
         ) : null}
 
         {footer ? (
-          <div className="border-admin-line/80 bg-[#fbf8f0] flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end sm:p-5">
+          <div className="border-border bg-muted/40 flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end sm:p-5">
             {footer}
           </div>
         ) : null}
@@ -507,7 +507,7 @@ export function ConfirmDialog({
             variant="outline"
             onClick={onClose}
             disabled={isSubmitting}
-            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10"
+            className="border-border bg-background text-foreground hover:bg-secondary h-10"
           >
             {cancelLabel}
           </Button>
@@ -516,12 +516,10 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={isSubmitting}
             className={cn(
-              "h-10",
+              "h-10 gap-2",
               tone === "danger"
-                ? "bg-[#ad4934] text-white hover:bg-[#943d2b]"
-                : tone === "success"
-                  ? "bg-admin-moss text-white hover:bg-[#185849]"
-                  : "bg-admin-ink text-white hover:bg-admin-ink-soft",
+                ? "bg-destructive hover:bg-destructive/90 text-white"
+                : "bg-primary text-primary-foreground hover:bg-primary/90",
             )}
           >
             {isSubmitting ? (
@@ -557,7 +555,7 @@ export function AdminRefreshButton({
       variant="outline"
       onClick={onClick}
       disabled={disabled || isRefreshing}
-      className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 gap-2 px-3.5 text-xs sm:text-sm"
+      className="border-border bg-background text-foreground hover:bg-secondary h-10 gap-2 px-3.5 text-xs sm:text-sm"
     >
       <RefreshCw
         aria-hidden="true"

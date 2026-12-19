@@ -302,7 +302,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
         title="Account directory"
         description="Search by name, email, or phone, then combine role and account-status filters."
         action={
-          <span className="bg-[#f3efe4] text-admin-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold">
+          <span className="bg-secondary text-admin-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold">
             <Users aria-hidden="true" className="size-3.5" />
             {pagination.total} matching
           </span>
@@ -314,7 +314,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
             setSearch(searchInput.trim());
             setPage(1);
           }}
-          className="border-admin-line/80 bg-[#fbf8f0] mb-5 grid gap-3 rounded-2xl border p-3.5 lg:grid-cols-[minmax(0,1fr)_180px_170px_auto] lg:items-center"
+          className="border-admin-line/80 bg-muted/40 mb-5 grid gap-3 rounded-2xl border p-3.5 lg:grid-cols-[minmax(0,1fr)_180px_170px_auto] lg:items-center"
         >
           <div className="relative min-w-0">
             <Search
@@ -381,7 +381,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                   setStatusFilter("");
                   setPage(1);
                 }}
-                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 rounded-xl"
+                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 rounded-xl"
               >
                 Reset
               </Button>
@@ -418,7 +418,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                     setStatusFilter("");
                     setPage(1);
                   }}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4]"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary"
                 >
                   Reset filters
                 </Button>
@@ -502,7 +502,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                             type="button"
                             variant="outline"
                             onClick={() => openUser(user)}
-                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-9 gap-1 rounded-xl"
+                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1 rounded-xl"
                           >
                             Manage
                             <ChevronRight
@@ -579,7 +579,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                         type="button"
                         variant="outline"
                         onClick={() => openUser(user)}
-                        className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-9 gap-1 rounded-xl"
+                        className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1 rounded-xl"
                       >
                         Manage account
                         <ChevronRight
@@ -603,19 +603,19 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
       </AdminPanel>
 
       {selectedUser ? (
-        <div className="fixed inset-0 z-[70] flex justify-end">
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4">
           <button
             type="button"
             aria-label="Close user profile"
             onClick={closeUser}
             disabled={submitting}
-            className="admin-overlay-enter bg-admin-ink/50 fixed inset-0 cursor-default backdrop-blur-[2px]"
+            className="admin-overlay-enter bg-primary/40 fixed inset-0 cursor-default backdrop-blur-[2px]"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-user-profile-title"
-            className="admin-sheet-enter bg-admin-paper border-admin-line relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l shadow-2xl"
+            className="admin-dialog-enter admin-panel-shadow bg-card border-border relative z-10 flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border shadow-2xl sm:rounded-2xl"
           >
             <div className="border-admin-line bg-admin-surface flex items-start justify-between gap-4 border-b p-5 sm:p-6">
               <div className="min-w-0">
@@ -641,7 +641,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                 onClick={closeUser}
                 disabled={submitting}
                 aria-label="Close user profile"
-                className="text-admin-muted hover:bg-[#f3efe4] hover:text-admin-ink rounded-xl p-2 transition-colors disabled:opacity-40"
+                className="text-admin-muted hover:bg-secondary hover:text-admin-ink rounded-xl p-2 transition-colors disabled:opacity-40"
               >
                 <X aria-hidden="true" className="size-4.5" />
               </button>
@@ -780,7 +780,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
               <section className="border-admin-line bg-admin-surface rounded-2xl border p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="bg-[#e8f2f5] text-[#2a6274] flex size-10 shrink-0 items-center justify-center rounded-xl">
+                    <span className="bg-secondary text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
                       <Stethoscope aria-hidden="true" className="size-4.5" />
                     </span>
                     <div className="min-w-0">
@@ -821,8 +821,8 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                     className={cn(
                       "mt-4 h-10 rounded-xl",
                       selectedUser.operatorVerified
-                        ? "border-[#ecd8a6] text-[#855c18] hover:bg-[#fbf2db]"
-                        : "border-[#c7e1d2] text-[#1f6b4f] hover:bg-[#e7f4ec]",
+                        ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                        : "border-accent/25 text-primary hover:bg-secondary",
                     )}
                   >
                     {selectedUser.operatorVerified ? (
@@ -844,8 +844,8 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                       className={cn(
                         "flex size-10 shrink-0 items-center justify-center rounded-xl",
                         selectedUser.suspended
-                          ? "bg-[#fae9e3] text-[#a23e2b]"
-                          : "bg-[#e7f4ec] text-[#1f6b4f]",
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-secondary text-primary",
                       )}
                     >
                       {selectedUser.suspended ? (
@@ -894,8 +894,8 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                     className={cn(
                       "mt-4 h-10 rounded-xl",
                       selectedUser.suspended
-                        ? "border-[#c7e1d2] text-[#1f6b4f] hover:bg-[#e7f4ec]"
-                        : "border-[#efc9bd] text-[#a23e2b] hover:bg-[#fae9e3]",
+                        ? "border-accent/25 text-primary hover:bg-secondary"
+                        : "border-destructive/25 text-destructive hover:bg-destructive/10",
                     )}
                   >
                     {selectedUser.suspended ? (
@@ -917,7 +917,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
                 variant="outline"
                 onClick={closeUser}
                 disabled={submitting}
-                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 w-full rounded-xl sm:w-auto"
+                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 w-full rounded-xl sm:w-auto"
               >
                 Close profile
               </Button>
@@ -987,7 +987,7 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
           }}
           onConfirm={() => void confirmAction()}
         >
-          <div className="border-admin-line bg-[#fbf8f0] rounded-2xl border p-4 text-xs leading-relaxed">
+          <div className="border-admin-line bg-muted/40 rounded-2xl border p-4 text-xs leading-relaxed">
             <div className="flex items-center gap-3">
               <AdminAvatar
                 name={getInitialsName(dialogUser)}

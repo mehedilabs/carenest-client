@@ -78,7 +78,7 @@ function DetailField({
   return (
     <div
       className={cn(
-        "border-admin-line/80 bg-[#fbf8f0] rounded-2xl border p-3.5",
+        "border-admin-line/80 bg-muted/40 rounded-2xl border p-3.5",
         wide && "sm:col-span-2",
       )}
     >
@@ -287,7 +287,7 @@ export function AdminTransactions() {
         <div className="bg-admin-surface min-w-0 p-5 sm:p-6">
           <dt className="text-admin-muted flex items-center justify-between gap-2 text-[10px] font-bold tracking-[0.18em] uppercase">
             Paid transactions
-            <span className="bg-[#e8f2f5] text-[#2a6274] flex size-8 items-center justify-center rounded-xl">
+            <span className="bg-secondary text-primary flex size-8 items-center justify-center rounded-xl">
               <ReceiptText aria-hidden="true" className="size-4" />
             </span>
           </dt>
@@ -308,7 +308,7 @@ export function AdminTransactions() {
         <div className="bg-admin-surface min-w-0 p-5 sm:p-6">
           <dt className="text-admin-muted flex items-center justify-between gap-2 text-[10px] font-bold tracking-[0.18em] uppercase">
             Ledger matches
-            <span className="bg-[#fbf2db] text-[#855c18] flex size-8 items-center justify-center rounded-xl">
+            <span className="bg-amber-50 text-amber-800 flex size-8 items-center justify-center rounded-xl">
               <CreditCard aria-hidden="true" className="size-4" />
             </span>
           </dt>
@@ -331,7 +331,7 @@ export function AdminTransactions() {
         title="Payment ledger"
         description="Server-paginated transaction records. Search by transaction reference, payment intent, or checkout session ID."
         action={
-          <span className="bg-[#f3efe4] text-admin-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold">
+          <span className="bg-secondary text-admin-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold">
             <CreditCard aria-hidden="true" className="size-3.5" />
             {pagination.total} matching
           </span>
@@ -373,7 +373,7 @@ export function AdminTransactions() {
               setSearch(searchInput.trim());
               setPage(1);
             }}
-            className="border-admin-line/80 bg-[#fbf8f0] flex flex-col gap-3 rounded-2xl border p-3.5 sm:flex-row sm:items-center"
+            className="border-admin-line/80 bg-muted/40 flex flex-col gap-3 rounded-2xl border p-3.5 sm:flex-row sm:items-center"
           >
             <div className="relative min-w-0 flex-1">
               <Search
@@ -402,7 +402,7 @@ export function AdminTransactions() {
                   type="button"
                   variant="outline"
                   onClick={resetFilters}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 rounded-xl"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 rounded-xl"
                 >
                   Reset
                 </Button>
@@ -434,7 +434,7 @@ export function AdminTransactions() {
                   type="button"
                   variant="outline"
                   onClick={resetFilters}
-                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4]"
+                  className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary"
                 >
                   Reset filters
                 </Button>
@@ -531,7 +531,7 @@ export function AdminTransactions() {
                             type="button"
                             variant="outline"
                             onClick={() => setSelectedTransaction(transaction)}
-                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-9 gap-1.5 rounded-xl"
+                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1.5 rounded-xl"
                           >
                             View
                             <ArrowUpRight
@@ -602,7 +602,7 @@ export function AdminTransactions() {
                             type="button"
                             variant="outline"
                             onClick={() => setSelectedTransaction(transaction)}
-                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-9 gap-1.5 rounded-xl"
+                            className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1.5 rounded-xl"
                           >
                             View details
                             <ArrowUpRight
@@ -628,18 +628,18 @@ export function AdminTransactions() {
       </AdminPanel>
 
       {selectedTransaction && selectedStatusPill ? (
-        <div className="fixed inset-0 z-[70] flex justify-end">
+        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4">
           <button
             type="button"
             aria-label="Close transaction details"
             onClick={() => setSelectedTransaction(null)}
-            className="admin-overlay-enter bg-admin-ink/50 fixed inset-0 cursor-default backdrop-blur-[2px]"
+            className="admin-overlay-enter bg-primary/40 fixed inset-0 cursor-default backdrop-blur-[2px]"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-transaction-detail-title"
-            className="admin-sheet-enter bg-admin-paper border-admin-line relative z-10 flex h-full w-full max-w-2xl flex-col overflow-hidden border-l shadow-2xl"
+            className="admin-dialog-enter admin-panel-shadow bg-card border-border relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border shadow-2xl sm:rounded-2xl"
           >
             <div className="border-admin-line bg-admin-surface flex items-start justify-between gap-4 border-b p-5 sm:p-6">
               <div className="min-w-0">
@@ -670,7 +670,7 @@ export function AdminTransactions() {
                 type="button"
                 onClick={() => setSelectedTransaction(null)}
                 aria-label="Close transaction details"
-                className="text-admin-muted hover:bg-[#f3efe4] hover:text-admin-ink rounded-xl p-2 transition-colors"
+                className="text-admin-muted hover:bg-secondary hover:text-admin-ink rounded-xl p-2 transition-colors"
               >
                 <X aria-hidden="true" className="size-4.5" />
               </button>
@@ -871,7 +871,7 @@ export function AdminTransactions() {
                 </dl>
               </section>
 
-              <div className="border-admin-line text-admin-muted flex items-start gap-3 rounded-2xl border border-dashed bg-[#fbf8f0] p-4 text-xs leading-relaxed">
+              <div className="border-admin-line text-admin-muted flex items-start gap-3 rounded-2xl border border-dashed bg-muted/40 p-4 text-xs leading-relaxed">
                 <CalendarCheck
                   aria-hidden="true"
                   className="text-admin-moss mt-0.5 size-4 shrink-0"
@@ -890,7 +890,7 @@ export function AdminTransactions() {
                 type="button"
                 variant="outline"
                 onClick={() => setSelectedTransaction(null)}
-                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-[#f3efe4] h-10 w-full rounded-xl sm:w-auto"
+                className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-10 w-full rounded-xl sm:w-auto"
               >
                 Close details
               </Button>

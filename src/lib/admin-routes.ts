@@ -10,8 +10,8 @@ export type AdminRouteKey = keyof typeof ADMIN_ROUTE_PATHS;
 
 export const ADMIN_ROUTE_TITLES: Record<AdminRouteKey, string> = {
   overview: "Overview",
-  verification: "Doctor verification",
-  users: "Users & access",
+  verification: "Doctor Verification",
+  users: "Users & Access",
   appointments: "Appointments",
   transactions: "Transactions",
 };

@@ -8,7 +8,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   CircleDollarSign,
-  ShieldCheck,
   Stethoscope,
   UserCheck,
   Users,
@@ -42,22 +41,22 @@ import { getAppointmentPillMeta } from "./admin-status";
 function OverviewSkeleton() {
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
-        <AdminSkeleton className="h-[310px] rounded-[30px]" />
-        <AdminSkeleton className="h-[310px] rounded-[26px]" />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <AdminSkeleton className="h-[286px] rounded-2xl" />
+        <AdminSkeleton className="h-[286px] rounded-2xl" />
       </div>
-      <div className="grid gap-px overflow-hidden rounded-[26px] border border-admin-line bg-admin-line sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="bg-admin-surface p-5">
+          <div key={index} className="bg-card p-4 sm:p-5">
             <AdminSkeleton className="h-4 w-24" />
-            <AdminSkeleton className="mt-4 h-9 w-28" />
-            <AdminSkeleton className="mt-3 h-3 w-full" />
+            <AdminSkeleton className="mt-3 h-7 w-24" />
+            <AdminSkeleton className="mt-2.5 h-3 w-full" />
           </div>
         ))}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)]">
-        <AdminSkeleton className="h-[360px] rounded-[26px]" />
-        <AdminSkeleton className="h-[360px] rounded-[26px]" />
+        <AdminSkeleton className="h-80 rounded-2xl" />
+        <AdminSkeleton className="h-80 rounded-2xl" />
       </div>
     </div>
   );
@@ -122,7 +121,7 @@ export function AdminOverview({ userName }: { userName: string }) {
     <AdminPageHeader
       eyebrow="Command center"
       title={`Welcome back, ${firstName}`}
-      description="A live view of CareNest membership, specialist verification, bookings, and collected revenue."
+      description="Live platform revenue, membership, specialist verification, and consultation activity."
       actions={
         <AdminRefreshButton
           onClick={refreshOverview}
@@ -136,7 +135,7 @@ export function AdminOverview({ userName }: { userName: string }) {
 
   if (isLoading && !overview) {
     return (
-      <div className="space-y-7">
+      <div className="space-y-6">
         {header}
         <OverviewSkeleton />
       </div>
@@ -145,7 +144,7 @@ export function AdminOverview({ userName }: { userName: string }) {
 
   if (!overview) {
     return (
-      <div className="space-y-7">
+      <div className="space-y-6">
         {header}
         <AdminErrorState
           message={error ?? "Failed to load the platform overview."}
@@ -177,40 +176,38 @@ export function AdminOverview({ userName }: { userName: string }) {
     ...topSpecialties.map((specialty) => specialty.appointmentCount),
   );
   const recentAppointments = overview.recentAppointments;
+  const clampedCompletion = Math.max(0, Math.min(100, completionRate));
+  const clampedVerification = Math.max(0, Math.min(100, verificationRate));
 
   const metricCells = [
     {
-      label: "Community",
+      label: "Total users",
       value: overview.totalUsers.toLocaleString("en-US"),
       detail: `${overview.totalPatients.toLocaleString("en-US")} patients · ${overview.totalDoctors.toLocaleString("en-US")} doctors`,
-      note: "Registered CareNest accounts",
       icon: Users,
     },
     {
-      label: "Bookings",
-      value: overview.totalAppointments.toLocaleString("en-US"),
-      detail: `${overview.activeAppointments.toLocaleString("en-US")} active · ${overview.completedAppointments.toLocaleString("en-US")} completed`,
-      note: "Appointments across all specialties",
+      label: "Active appointments",
+      value: overview.activeAppointments.toLocaleString("en-US"),
+      detail: `${overview.totalAppointments.toLocaleString("en-US")} total · ${overview.completedAppointments.toLocaleString("en-US")} completed`,
       icon: CalendarCheck,
     },
     {
-      label: "Verification",
-      value: overview.pendingApplications.toLocaleString("en-US"),
-      detail: `${overview.verifiedDoctors.toLocaleString("en-US")} verified of ${overview.totalDoctors.toLocaleString("en-US")} doctors`,
-      note: "Applications awaiting review",
-      icon: ShieldCheck,
+      label: "Verified specialists",
+      value: overview.verifiedDoctors.toLocaleString("en-US"),
+      detail: `of ${overview.totalDoctors.toLocaleString("en-US")} registered doctors`,
+      icon: UserCheck,
     },
     {
-      label: "Account safety",
+      label: "Active accounts",
       value: activeAccounts.toLocaleString("en-US"),
       detail: `${overview.suspendedUsers.toLocaleString("en-US")} suspended accounts`,
-      note: "Active accounts in good standing",
-      icon: UserCheck,
+      icon: CheckCircle2,
     },
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {header}
 
       {error ? (
@@ -221,29 +218,29 @@ export function AdminOverview({ userName }: { userName: string }) {
         />
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
-        <section className="admin-hero relative isolate overflow-hidden rounded-[30px] p-6 text-white shadow-[0_26px_65px_-40px_rgba(16,45,39,0.85)] sm:p-8">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section className="admin-hero relative isolate overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full border border-white/10"
+            className="pointer-events-none absolute -top-20 -right-14 size-56 rounded-full border border-white/10"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-8 -right-4 size-40 rounded-full border border-white/10"
+            className="pointer-events-none absolute -top-6 -right-2 size-36 rounded-full border border-white/10"
           />
-          <div className="relative flex h-full flex-col justify-between gap-8 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[10px] font-bold tracking-[0.22em] text-admin-gold uppercase sm:text-[11px]">
+          <div className="relative flex h-full flex-col justify-between gap-7">
+            <div>
+              <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase sm:text-[11px]">
                 <span
                   aria-hidden="true"
-                  className="h-px w-6 bg-admin-gold/70"
+                  className="h-px w-5 shrink-0 bg-white/50"
                 />
-                Paid consultation revenue
+                Platform revenue
               </p>
-              <p className="mt-4 text-[2.15rem] leading-none font-semibold tracking-[-0.045em] tabular-nums sm:text-[3.35rem]">
+              <p className="font-heading mt-3 text-3xl leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
                 {formatMoney(overview.totalRevenue, overview.currency)}
               </p>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/65">
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/70">
                 Collected from{" "}
                 <span className="font-semibold text-white">
                   {overview.paidTransactions.toLocaleString("en-US")} paid{" "}
@@ -251,78 +248,68 @@ export function AdminOverview({ userName }: { userName: string }) {
                     ? "transaction"
                     : "transactions"}
                 </span>
-                , with an average paid booking of{" "}
+                , with an average paid consultation of{" "}
                 <span className="font-semibold text-white">
                   {formatMoney(averagePaidTicket, overview.currency)}
                 </span>
                 .
               </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium text-white/80">
+            </div>
+
+            <div className="border-t border-white/10 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-white/70">Consultation completion</span>
+                <span className="font-semibold text-white tabular-nums">
+                  {formatPercent(completionRate)}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="bg-accent h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                  style={{ width: `${clampedCompletion}%` }}
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-white/70">
+                <span className="inline-flex items-center gap-1.5">
                   <CalendarCheck
                     aria-hidden="true"
-                    className="size-3.5 text-admin-gold"
+                    className="size-3.5 text-white/80"
                   />
                   {overview.totalAppointments.toLocaleString("en-US")} total
                   appointments
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium text-white/80">
+                <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2
                     aria-hidden="true"
-                    className="size-3.5 text-admin-gold"
+                    className="size-3.5 text-white/80"
                   />
                   {overview.completedAppointments.toLocaleString("en-US")}{" "}
                   completed
                 </span>
               </div>
             </div>
-
-            <div className="flex items-center gap-4 lg:flex-col lg:items-end lg:text-right">
-              <div
-                className="grid size-24 shrink-0 place-items-center rounded-full p-2 sm:size-28"
-                style={{
-                  background: `conic-gradient(#E8C98F ${completionRate * 3.6}deg, rgba(255,255,255,0.14) 0deg)`,
-                }}
-              >
-                <div className="flex size-full items-center justify-center rounded-full bg-[#153c33]">
-                  <span className="font-heading text-2xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]">
-                    {formatPercent(completionRate)}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-white/45 uppercase">
-                  Completion rate
-                </p>
-                <p className="mt-1 max-w-44 text-xs leading-relaxed text-white/70">
-                  {overview.completedAppointments.toLocaleString("en-US")} of{" "}
-                  {overview.totalAppointments.toLocaleString("en-US")}{" "}
-                  appointments closed
-                </p>
-              </div>
-            </div>
           </div>
         </section>
 
         <section
-          className={cn(adminPanelClass, "flex min-h-full flex-col p-6 sm:p-7")}
+          className={cn(adminPanelClass, "flex flex-col p-5 sm:p-6")}
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-admin-coral text-[10px] font-bold tracking-[0.2em] uppercase">
-                Trust & verification
+              <p className="text-accent text-[10px] font-semibold tracking-[0.16em] uppercase">
+                Doctor verification
               </p>
-              <h2 className="font-heading text-admin-ink mt-2 text-xl font-bold tracking-[-0.02em]">
-                Credential queue
+              <h2 className="font-heading text-primary mt-1 text-base font-bold tracking-tight sm:text-lg">
+                Pending doctor verifications
               </h2>
             </div>
-            <span className="bg-[#fbf2db] text-[#855c18] flex size-11 shrink-0 items-center justify-center rounded-2xl">
-              <UserCheck aria-hidden="true" className="size-5" />
+            <span className="bg-secondary text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
+              <UserCheck aria-hidden="true" className="size-4" />
             </span>
           </div>
 
-          <div className="mt-6 flex items-end gap-3">
-            <p className="font-heading text-admin-ink text-5xl leading-none font-bold tracking-[-0.05em] tabular-nums sm:text-6xl">
+          <div className="mt-5 flex items-end gap-3">
+            <p className="font-heading text-primary text-4xl leading-none font-bold tracking-tight tabular-nums">
               {overview.pendingApplications.toLocaleString("en-US")}
             </p>
             <AdminPill
@@ -332,53 +319,53 @@ export function AdminOverview({ userName }: { userName: string }) {
                   : "Queue clear"
               }
               tone={overview.pendingApplications > 0 ? "warning" : "success"}
-              className="mb-1"
+              className="mb-0.5"
             />
           </div>
-          <p className="text-admin-muted mt-2 text-sm leading-relaxed">
+          <p className="text-muted-foreground mt-2 text-xs leading-relaxed sm:text-sm">
             {overview.pendingApplications === 1
-              ? "Application is waiting for credential inspection."
+              ? "One application is waiting for credential inspection."
               : "Applications are waiting for credential inspection."}
           </p>
 
-          <div className="mt-6">
+          <div className="mt-5">
             <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-              <span className="text-admin-muted font-medium">
+              <span className="text-muted-foreground font-medium">
                 Verified specialist coverage
               </span>
-              <span className="text-admin-ink font-bold tabular-nums">
+              <span className="text-primary font-semibold tabular-nums">
                 {formatPercent(verificationRate)}
               </span>
             </div>
-            <div className="bg-[#eee8da] h-2 overflow-hidden rounded-full">
+            <div className="bg-muted h-1.5 overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-admin-moss to-admin-sage transition-[width] duration-500 motion-reduce:transition-none"
-                style={{ width: `${Math.max(0, Math.min(100, verificationRate))}%` }}
+                className="bg-accent h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                style={{ width: `${clampedVerification}%` }}
               />
             </div>
-            <p className="text-admin-muted mt-2 text-[11px] leading-relaxed">
+            <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
               {overview.verifiedDoctors.toLocaleString("en-US")} verified out of{" "}
               {overview.totalDoctors.toLocaleString("en-US")} registered
               specialists.
             </p>
           </div>
 
-          <div className="mt-auto flex flex-wrap gap-2 pt-7">
+          <div className="mt-auto flex flex-wrap gap-2 pt-5">
             <Link
               href={ADMIN_ROUTE_PATHS.verification}
               className={cn(
-                buttonVariants({ variant: "default", size: "lg" }),
-                "bg-admin-ink hover:bg-admin-ink-soft h-10 gap-1.5 rounded-xl px-4 text-white",
+                buttonVariants({ variant: "default", size: "sm" }),
+                "h-9 flex-1 gap-1.5 sm:flex-none",
               )}
             >
-              Open review queue
+              Review applications
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
             <Link
               href={ADMIN_ROUTE_PATHS.users}
               className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "border-admin-line bg-transparent text-admin-ink hover:bg-[#f3efe4] h-10 rounded-xl px-4",
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "border-border bg-card text-primary hover:bg-secondary h-9 flex-1 sm:flex-none",
               )}
             >
               Manage users
@@ -387,27 +374,24 @@ export function AdminOverview({ userName }: { userName: string }) {
         </section>
       </div>
 
-      <dl className="grid gap-px overflow-hidden rounded-[26px] border border-admin-line bg-admin-line admin-panel-shadow sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="border-border bg-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2 xl:grid-cols-4">
         {metricCells.map((metric) => {
           const Icon = metric.icon;
           return (
-            <div key={metric.label} className="bg-admin-surface min-w-0 p-5">
+            <div key={metric.label} className="bg-card min-w-0 p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-admin-muted text-[10px] font-bold tracking-[0.18em] uppercase">
+                <dt className="text-muted-foreground text-[10px] font-semibold tracking-[0.12em] uppercase">
                   {metric.label}
                 </dt>
-                <span className="bg-admin-mint text-admin-moss flex size-8 shrink-0 items-center justify-center rounded-xl">
-                  <Icon aria-hidden="true" className="size-4" />
+                <span className="bg-secondary text-primary flex size-7 shrink-0 items-center justify-center rounded-lg">
+                  <Icon aria-hidden="true" className="size-3.5" />
                 </span>
               </div>
-              <dd className="font-heading text-admin-ink mt-3 text-3xl font-bold tracking-[-0.04em] tabular-nums">
+              <dd className="font-heading text-primary mt-2 text-2xl font-bold tracking-tight tabular-nums">
                 {metric.value}
               </dd>
-              <dd className="text-admin-ink/75 mt-2 text-xs leading-relaxed">
+              <dd className="text-muted-foreground mt-1 text-xs leading-relaxed">
                 {metric.detail}
-              </dd>
-              <dd className="text-admin-muted mt-1 text-[11px] leading-relaxed">
-                {metric.note}
               </dd>
             </div>
           );
@@ -419,8 +403,8 @@ export function AdminOverview({ userName }: { userName: string }) {
           title="Top specialties"
           description="Departments ranked by real appointment volume."
           action={
-            <span className="bg-admin-mint text-admin-moss flex size-10 items-center justify-center rounded-2xl">
-              <Stethoscope aria-hidden="true" className="size-4.5" />
+            <span className="bg-secondary text-primary flex size-9 items-center justify-center rounded-xl">
+              <Stethoscope aria-hidden="true" className="size-4" />
             </span>
           }
         >
@@ -431,7 +415,7 @@ export function AdminOverview({ userName }: { userName: string }) {
               description="Rankings will appear here as patients book consultations across departments."
             />
           ) : (
-            <ol className="space-y-5">
+            <ol className="space-y-4">
               {topSpecialties.map((specialty, index) => {
                 const width = Math.max(
                   6,
@@ -442,29 +426,29 @@ export function AdminOverview({ userName }: { userName: string }) {
 
                 return (
                   <li key={specialty.department}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="bg-[#f3efe4] text-admin-muted mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tabular-nums">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tabular-nums">
                           {String(index + 1).padStart(2, "0")}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-admin-ink truncate text-sm font-semibold">
+                          <p className="text-primary truncate text-sm font-semibold">
                             {specialty.department}
                           </p>
-                          <p className="text-admin-muted mt-0.5 text-[11px]">
+                          <p className="text-muted-foreground mt-0.5 text-[11px]">
                             {specialty.doctorCount} doctor
                             {specialty.doctorCount === 1 ? "" : "s"} with
                             bookings
                           </p>
                         </div>
                       </div>
-                      <p className="text-admin-ink shrink-0 text-xs font-bold tabular-nums">
+                      <p className="text-primary shrink-0 text-xs font-bold tabular-nums">
                         {specialty.appointmentCount}
                       </p>
                     </div>
-                    <div className="bg-[#eee8da] mt-3 h-2 overflow-hidden rounded-full">
+                    <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
                       <div
-                        className="from-admin-moss to-admin-sage h-full rounded-full bg-gradient-to-r"
+                        className="bg-accent h-full rounded-full"
                         style={{ width: `${width}%` }}
                       />
                     </div>
@@ -476,12 +460,12 @@ export function AdminOverview({ userName }: { userName: string }) {
         </AdminPanel>
 
         <AdminPanel
-          title="Recent appointments"
-          description="The latest bookings created across CareNest."
+          title="Recent platform activity"
+          description="Latest appointments created across CareNest."
           action={
             <Link
               href={ADMIN_ROUTE_PATHS.appointments}
-              className="text-admin-moss hover:text-admin-ink inline-flex items-center gap-1.5 text-xs font-semibold transition-colors"
+              className="text-accent hover:text-primary inline-flex items-center gap-1.5 text-xs font-semibold transition-colors"
             >
               All appointments
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -499,45 +483,45 @@ export function AdminOverview({ userName }: { userName: string }) {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[620px] text-left text-sm">
                   <thead>
-                    <tr className="border-admin-line/80 text-admin-muted border-b text-[10px] font-bold tracking-[0.14em] uppercase">
-                      <th className="pb-3 pr-3">Patient / Doctor</th>
-                      <th className="pb-3 pr-3">Schedule</th>
-                      <th className="pb-3 pr-3">Mode</th>
-                      <th className="pb-3 pr-3">Fee</th>
-                      <th className="pb-3 text-right">Status</th>
+                    <tr className="border-border text-muted-foreground border-b text-[10px] font-semibold tracking-[0.12em] uppercase">
+                      <th className="pb-2.5 pr-3">Patient / Doctor</th>
+                      <th className="pb-2.5 pr-3">Schedule</th>
+                      <th className="pb-2.5 pr-3">Mode</th>
+                      <th className="pb-2.5 pr-3">Fee</th>
+                      <th className="pb-2.5 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-admin-line/70 divide-y">
+                  <tbody className="divide-border divide-y">
                     {recentAppointments.map((appointment) => {
                       const pill = getAppointmentPillMeta(appointment.status);
                       return (
                         <tr key={appointment.id}>
-                          <td className="py-3.5 pr-3">
-                            <p className="text-admin-ink font-semibold">
+                          <td className="py-3 pr-3">
+                            <p className="text-primary font-semibold">
                               {appointment.patientName}
                             </p>
-                            <p className="text-admin-muted mt-0.5 text-xs">
+                            <p className="text-muted-foreground mt-0.5 text-xs">
                               {appointment.doctorName}
                             </p>
                           </td>
-                          <td className="py-3.5 pr-3 text-xs">
-                            <p className="text-admin-ink">
+                          <td className="py-3 pr-3 text-xs">
+                            <p className="text-primary">
                               {formatDate(appointment.date)}
                             </p>
-                            <p className="text-admin-muted mt-0.5">
+                            <p className="text-muted-foreground mt-0.5">
                               {appointment.startTime} – {appointment.endTime}
                             </p>
                           </td>
-                          <td className="text-admin-muted py-3.5 pr-3 text-xs">
+                          <td className="text-muted-foreground py-3 pr-3 text-xs">
                             {formatMode(appointment.mode)}
                           </td>
-                          <td className="text-admin-ink py-3.5 pr-3 text-xs font-semibold whitespace-nowrap tabular-nums">
+                          <td className="text-primary py-3 pr-3 text-xs font-semibold whitespace-nowrap tabular-nums">
                             {formatMoney(
                               appointment.consultationFee,
                               overview.currency,
                             )}
                           </td>
-                          <td className="py-3.5 text-right">
+                          <td className="py-3 text-right">
                             <AdminPill label={pill.label} tone={pill.tone} />
                           </td>
                         </tr>
@@ -553,28 +537,31 @@ export function AdminOverview({ userName }: { userName: string }) {
                   return (
                     <article
                       key={appointment.id}
-                      className="border-admin-line/80 bg-[#fffdf8] rounded-2xl border p-4"
+                      className="border-border bg-muted/30 rounded-xl border p-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-admin-ink truncate text-sm font-semibold">
+                          <p className="text-primary truncate text-sm font-semibold">
                             {appointment.patientName}
                           </p>
-                          <p className="text-admin-muted mt-0.5 truncate text-xs">
+                          <p className="text-muted-foreground mt-0.5 truncate text-xs">
                             {appointment.doctorName}
                           </p>
                         </div>
                         <AdminPill label={pill.label} tone={pill.tone} />
                       </div>
-                      <div className="text-admin-muted mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      <div className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                         <span>{formatDate(appointment.date)}</span>
                         <span>
                           {appointment.startTime} – {appointment.endTime}
                         </span>
                         <span>{formatMode(appointment.mode)}</span>
                       </div>
-                      <p className="text-admin-ink mt-2 text-xs font-semibold tabular-nums">
-                        {formatMoney(appointment.consultationFee, overview.currency)}
+                      <p className="text-primary mt-2 text-xs font-semibold tabular-nums">
+                        {formatMoney(
+                          appointment.consultationFee,
+                          overview.currency,
+                        )}
                       </p>
                     </article>
                   );
@@ -585,16 +572,19 @@ export function AdminOverview({ userName }: { userName: string }) {
         </AdminPanel>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-admin-line/70 bg-[#fffdf8]/60 px-4 py-3 text-[11px] text-admin-muted">
-        <span className="inline-flex items-center gap-2">
-          <CircleDollarSign aria-hidden="true" className="text-admin-moss size-3.5" />
-          Revenue reflects payments with a paid status in MongoDB.
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
+        <span className="inline-flex items-center gap-1.5">
+          <CircleDollarSign
+            aria-hidden="true"
+            className="text-accent size-3.5"
+          />
+          Revenue reflects paid consultations recorded in CareNest.
         </span>
-        <span className="inline-flex items-center gap-2">
-          <Users aria-hidden="true" className="text-admin-moss size-3.5" />
-          Counts refresh on request and whenever you revisit this page.
+        <span className="inline-flex items-center gap-1.5">
+          <Users aria-hidden="true" className="text-accent size-3.5" />
+          Overview data refreshes on request.
         </span>
-      </div>
+      </p>
     </div>
   );
 }

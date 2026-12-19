@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   Banknote,
@@ -15,11 +16,12 @@ import {
 } from "lucide-react";
 
 import { SectionCard, SummaryCard } from "@/components/dashboard/dashboard-ui";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   getOperatorAnalytics,
   type OperatorAnalytics,
 } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 export function DoctorAnalyticsPanel({
   operatorVerified,
@@ -105,20 +107,35 @@ export function DoctorAnalyticsPanel({
         description="Earnings overview, monthly statistics, appointment breakdown, and patient-wise settlements"
         action={
           operatorVerified ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={refresh}
-              disabled={isLoading}
-              className="gap-1.5"
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={isLoading ? "size-3.5 animate-spin" : "size-3.5"}
-              />
-              Refresh
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/operator?section=payments"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "gap-1.5",
+                )}
+              >
+                Payment Records
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={refresh}
+                disabled={isLoading}
+                className="gap-1.5"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={
+                    isLoading
+                      ? "size-3.5 animate-spin motion-reduce:animate-none"
+                      : "size-3.5"
+                  }
+                />
+                Refresh
+              </Button>
+            </div>
           ) : null
         }
       >

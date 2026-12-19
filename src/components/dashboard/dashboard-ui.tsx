@@ -17,28 +17,28 @@ export function SummaryCard({
   tone?: "default" | "accent";
 }) {
   return (
-    <div className="border-border bg-card rounded-2xl border p-5 shadow-xs">
+    <div className="border-border bg-card rounded-2xl border p-4 shadow-xs sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-muted-foreground text-xs font-medium sm:text-sm">
-            {title}
-          </p>
-          <p className="font-heading text-primary mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            {value}
-          </p>
-          <p className="text-muted-foreground mt-1 text-xs">{subtitle}</p>
-        </div>
+        <p className="text-muted-foreground pt-1 text-[11px] font-semibold tracking-[0.08em] uppercase sm:text-xs">
+          {title}
+        </p>
         <div
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl",
+            "flex size-9 shrink-0 items-center justify-center rounded-xl",
             tone === "accent"
               ? "bg-accent/12 text-accent"
               : "bg-secondary text-primary",
           )}
         >
-          <Icon aria-hidden="true" className="size-5" />
+          <Icon aria-hidden="true" className="size-4 sm:size-4.5" />
         </div>
       </div>
+      <p className="font-heading text-primary mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-[1.65rem]">
+        {value}
+      </p>
+      <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+        {subtitle}
+      </p>
     </div>
   );
 }
@@ -62,7 +62,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap sm:text-xs",
         BADGE_STYLES[tone],
       )}
     >
@@ -87,20 +87,24 @@ export function SectionCard({
   return (
     <section
       id={id}
-      className="border-border bg-card rounded-2xl border p-5 shadow-xs sm:p-6"
+      className="border-border bg-card min-w-0 rounded-2xl border p-4 shadow-xs sm:p-5"
     >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 sm:mb-5">
         <div className="min-w-0">
-          <h2 className="font-heading text-primary text-base font-bold sm:text-lg">
+          <h2 className="font-heading text-primary text-base font-bold tracking-tight sm:text-lg">
             {title}
           </h2>
           {description ? (
-            <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
+            <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed sm:text-sm">
               {description}
             </p>
           ) : null}
         </div>
-        {action}
+        {action ? (
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            {action}
+          </div>
+        ) : null}
       </div>
       {children}
     </section>

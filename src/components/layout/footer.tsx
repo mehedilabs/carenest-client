@@ -191,13 +191,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 py-14 md:grid-cols-2 md:gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:gap-10 lg:py-16">
           {/* Brand */}
           <div className="max-w-sm">
-            <Link
-              href="/"
-              aria-label="CareNest home"
-              className="inline-flex items-center"
-            >
-              <CareNestLogo inverted />
-            </Link>
+            <CareNestLogo inverted />
 
             <p className="mt-5 max-w-xs text-sm leading-7 text-white/60">
               Your trusted partner in finding the right healthcare

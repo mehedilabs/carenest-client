@@ -72,6 +72,8 @@ function getLoginErrorMessage(error: AuthErrorLike | null | undefined): string {
       return "Please verify your email address before logging in.";
     case "FAILED_TO_CREATE_SESSION":
       return "We couldn't start your session. Please try again.";
+    case "FORBIDDEN":
+      return "Your account has been suspended. Please contact CareNest support.";
     default:
       return GENERIC_LOGIN_ERROR_MESSAGE;
   }

@@ -26,6 +26,10 @@ export async function requireServerSession() {
     redirect("/login");
   }
 
+  if (session.user.suspended) {
+    redirect("/login?error=suspended");
+  }
+
   return session;
 }
 

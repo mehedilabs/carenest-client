@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Activity,
   BarChart3,
   CalendarCheck,
   CalendarClock,
@@ -19,7 +18,6 @@ import {
   Menu,
   NotebookPen,
   Search,
-  Settings,
   ShieldCheck,
   Stethoscope,
   UserCheck,
@@ -165,7 +163,7 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
       icon: UserCheck,
     },
     {
-      label: "Users",
+      label: "Users & Roles",
       href: "/dashboard/admin?section=users",
       sectionKey: "users",
       icon: Users,
@@ -183,16 +181,10 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
       icon: CreditCard,
     },
     {
-      label: "Reports",
-      href: "/dashboard/admin?section=reports",
-      sectionKey: "reports",
-      icon: Activity,
-    },
-    {
-      label: "Settings",
-      href: "/dashboard/admin?section=settings",
-      sectionKey: "settings",
-      icon: Settings,
+      label: "Top Specialties",
+      href: "/dashboard/admin?section=specialties",
+      sectionKey: "specialties",
+      icon: BarChart3,
     },
   ],
 };

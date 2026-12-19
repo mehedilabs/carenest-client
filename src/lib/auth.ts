@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
+import { ObjectId } from "mongodb";
 
 import {
   PASSWORD_MAX_LENGTH,
@@ -92,9 +93,37 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+      suspended: {
+        type: "boolean",
+        required: true,
+        defaultValue: false,
+        input: false,
+        returned: true,
+      },
     },
   },
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          if (!ObjectId.isValid(session.userId)) {
+            return;
+          }
+
+          const account = await mongoDb.collection("user").findOne(
+            { _id: new ObjectId(session.userId) },
+            { projection: { suspended: 1 } },
+          );
+
+          if (account?.suspended) {
+            throw new APIError("FORBIDDEN", {
+              message:
+                "Your account has been suspended. Please contact CareNest support.",
+            });
+          }
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => ({
@@ -102,15 +131,20 @@ export const auth = betterAuth({
             ...user,
             role: "USER",
             operatorVerified: false,
+            suspended: false,
           },
         }),
       },
       update: {
         before: async (user) => {
-          if ("role" in user || "operatorVerified" in user) {
+          if (
+            "role" in user ||
+            "operatorVerified" in user ||
+            "suspended" in user
+          ) {
             throw new APIError("FORBIDDEN", {
               message:
-                "Role and operator verification cannot be changed through user profile updates.",
+                "Role, verification, and suspension status cannot be changed through user profile updates.",
             });
           }
         },
@@ -148,6 +182,7 @@ export const auth = betterAuth({
           name: user.name,
           role: user.role,
           operatorVerified: user.operatorVerified,
+          suspended: user.suspended,
         }),
       },
     }),

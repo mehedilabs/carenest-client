@@ -61,6 +61,59 @@ export interface DoctorApplication {
   applicant: DoctorApplicant | null;
 }
 
+export type UserRole = "USER" | "OPERATOR" | "ADMIN";
+
+export type AdminAccountStatus = "ACTIVE" | "SUSPENDED";
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  image: string | null;
+  role: UserRole;
+  operatorVerified: boolean;
+  suspended: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminTopSpecialty {
+  department: string;
+  appointmentCount: number;
+  doctorCount: number;
+}
+
+export interface AdminOverviewAppointment {
+  id: string;
+  patientName: string;
+  doctorName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  mode: string;
+  status: AppointmentStatus;
+  consultationFee: number;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  totalUsers: number;
+  totalPatients: number;
+  totalDoctors: number;
+  verifiedDoctors: number;
+  suspendedUsers: number;
+  totalAppointments: number;
+  activeAppointments: number;
+  completedAppointments: number;
+  pendingApplications: number;
+  totalRevenue: number;
+  paidTransactions: number;
+  currency: string;
+  topSpecialties: AdminTopSpecialty[];
+  recentAppointments: AdminOverviewAppointment[];
+}
+
 export interface PublicDoctor {
   id: string;
   name: string;
@@ -376,6 +429,99 @@ export async function rejectDoctorApplication(
     },
   );
   return data.application;
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const data = await fetchExpressApi<{ overview: AdminOverview }>(
+    "/admin/overview",
+  );
+  return data.overview;
+}
+
+export async function listAdminUsers(query: {
+  search?: string;
+  role?: UserRole | "";
+  accountStatus?: AdminAccountStatus | "";
+  page?: number;
+  limit?: number;
+} = {}): Promise<{
+  users: AdminUser[];
+  pagination: DoctorsPaginationMeta;
+}> {
+  const params = new URLSearchParams();
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.role) params.set("role", query.role);
+  if (query.accountStatus) params.set("accountStatus", query.accountStatus);
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  const qs = params.toString();
+  return fetchExpressApi<{
+    users: AdminUser[];
+    pagination: DoctorsPaginationMeta;
+  }>(qs ? `/admin/users?${qs}` : "/admin/users");
+}
+
+export async function updateAdminUserRole(
+  userId: string,
+  role: UserRole,
+): Promise<AdminUser> {
+  const data = await fetchExpressApi<{ user: AdminUser }>(
+    `/admin/users/${encodeURIComponent(userId)}/role`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    },
+  );
+  return data.user;
+}
+
+export async function setAdminDoctorVerification(
+  userId: string,
+  operatorVerified: boolean,
+): Promise<AdminUser> {
+  const data = await fetchExpressApi<{ user: AdminUser }>(
+    `/admin/users/${encodeURIComponent(userId)}/verification`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ operatorVerified }),
+    },
+  );
+  return data.user;
+}
+
+export async function setAdminUserSuspension(
+  userId: string,
+  suspended: boolean,
+): Promise<AdminUser> {
+  const data = await fetchExpressApi<{ user: AdminUser }>(
+    `/admin/users/${encodeURIComponent(userId)}/suspension`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ suspended }),
+    },
+  );
+  return data.user;
+}
+
+export async function listAdminTransactions(query: {
+  search?: string;
+  status?: PaymentRecord["status"] | "";
+  page?: number;
+  limit?: number;
+} = {}): Promise<{
+  transactions: PaymentRecord[];
+  pagination: DoctorsPaginationMeta;
+}> {
+  const params = new URLSearchParams();
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  const qs = params.toString();
+  return fetchExpressApi<{
+    transactions: PaymentRecord[];
+    pagination: DoctorsPaginationMeta;
+  }>(qs ? `/admin/transactions?${qs}` : "/admin/transactions");
 }
 
 export async function listMySlots(): Promise<DoctorSlot[]> {

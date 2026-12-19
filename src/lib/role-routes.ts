@@ -1,3 +1,5 @@
+import { ADMIN_ROUTE_PATHS } from "@/lib/admin-routes";
+
 export const USER_ROLES = ["USER", "OPERATOR", "ADMIN"] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
@@ -35,7 +37,7 @@ export function getRoleLabel(role?: string | null): string {
 export function getProfileSettingsPath(role?: string | null): string {
   const normalized = normalizeUserRole(role);
   if (normalized === "ADMIN") {
-    return "/dashboard/admin?section=settings";
+    return ADMIN_ROUTE_PATHS.overview;
   }
   return `${ROLE_DASHBOARD_PATHS[normalized]}?section=profile`;
 }
@@ -55,9 +57,11 @@ export function getRoleNavLinks(role?: string | null): RoleNavLink[] {
       ];
     case "ADMIN":
       return [
-        { label: "Admin Dashboard", href: "/dashboard/admin" },
-        { label: "Doctor Verification", href: "/dashboard/admin?section=verification" },
-        { label: "Users", href: "/dashboard/admin?section=users" },
+        { label: "Admin Dashboard", href: ADMIN_ROUTE_PATHS.overview },
+        { label: "Doctor Verification", href: ADMIN_ROUTE_PATHS.verification },
+        { label: "Users & Access", href: ADMIN_ROUTE_PATHS.users },
+        { label: "Appointments", href: ADMIN_ROUTE_PATHS.appointments },
+        { label: "Transactions", href: ADMIN_ROUTE_PATHS.transactions },
       ];
     case "USER":
     default:

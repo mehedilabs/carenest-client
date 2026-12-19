@@ -321,15 +321,17 @@ export function Navbar() {
                         {item.label}
                       </Link>
                     ))}
-                    <Link
-                      href={profileHref}
-                      role="menuitem"
-                      onClick={() => setIsAccountMenuOpen(false)}
-                      className="text-foreground hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3"
-                    >
-                      <Settings aria-hidden="true" className="size-4" />
-                      Profile Settings
-                    </Link>
+                    {role !== "ADMIN" ? (
+                      <Link
+                        href={profileHref}
+                        role="menuitem"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="text-foreground hover:bg-muted focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+                      >
+                        <Settings aria-hidden="true" className="size-4" />
+                        Profile Settings
+                      </Link>
+                    ) : null}
                   </div>
 
                   <div className="border-border border-t p-1">
@@ -477,14 +479,16 @@ export function Navbar() {
                         {item.label}
                       </Link>
                     ))}
-                    <Link
-                      href={profileHref}
-                      onClick={closeMenu}
-                      className="text-foreground hover:bg-muted flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors"
-                    >
-                      <Settings aria-hidden="true" className="size-4" />
-                      Profile Settings
-                    </Link>
+                    {role !== "ADMIN" ? (
+                      <Link
+                        href={profileHref}
+                        onClick={closeMenu}
+                        className="text-foreground hover:bg-muted flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors"
+                      >
+                        <Settings aria-hidden="true" className="size-4" />
+                        Profile Settings
+                      </Link>
+                    ) : null}
                   </div>
                   <button
                     type="button"

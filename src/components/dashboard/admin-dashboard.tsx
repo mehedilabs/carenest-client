@@ -695,15 +695,12 @@ export function AdminDashboard({
       refreshUsers();
       void loadOverview();
     } catch (error) {
-      toast.error(
-        nextSuspended ? "Suspension failed" : "Reactivation failed",
-        {
-          description:
-            error instanceof Error
-              ? error.message
-              : "Could not update account status.",
-        },
-      );
+      toast.error(nextSuspended ? "Suspension failed" : "Reactivation failed", {
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not update account status.",
+      });
     } finally {
       setUserActionKey(null);
     }
@@ -1329,9 +1326,7 @@ export function AdminDashboard({
                             variant="outline"
                             size="sm"
                             onClick={() => void handleSuspensionToggle(user)}
-                            disabled={
-                              isBusy || isSelf || user.role === "ADMIN"
-                            }
+                            disabled={isBusy || isSelf || user.role === "ADMIN"}
                             title={
                               user.role === "ADMIN"
                                 ? "Administrator accounts cannot be suspended"
@@ -1420,8 +1415,7 @@ export function AdminDashboard({
               No appointments yet
             </p>
             <p className="text-muted-foreground mt-1 text-xs">
-              Platform bookings will appear here as patients book
-              consultations.
+              Platform bookings will appear here as patients book consultations.
             </p>
           </div>
         ) : (
@@ -1674,7 +1668,10 @@ export function AdminDashboard({
                           </p>
                         </td>
                         <td className="text-primary py-3 pr-3 text-xs font-bold whitespace-nowrap">
-                          {formatMoney(transaction.amount, transaction.currency)}
+                          {formatMoney(
+                            transaction.amount,
+                            transaction.currency,
+                          )}
                         </td>
                         <td className="py-3 pr-3">
                           <StatusBadge label={badge.label} tone={badge.tone} />
@@ -1733,7 +1730,9 @@ export function AdminDashboard({
                       "Doctor Application"}
                   </h2>
                   <StatusBadge
-                    label={getApplicationBadge(selectedApplication.status).label}
+                    label={
+                      getApplicationBadge(selectedApplication.status).label
+                    }
                     tone={getApplicationBadge(selectedApplication.status).tone}
                   />
                 </div>

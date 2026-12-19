@@ -1,0 +1,49 @@
+export const ADMIN_ROUTE_PATHS = {
+  overview: "/dashboard/admin",
+  verification: "/dashboard/admin/verification",
+  users: "/dashboard/admin/users",
+  appointments: "/dashboard/admin/appointments",
+  transactions: "/dashboard/admin/transactions",
+} as const;
+
+export type AdminRouteKey = keyof typeof ADMIN_ROUTE_PATHS;
+
+export const ADMIN_ROUTE_TITLES: Record<AdminRouteKey, string> = {
+  overview: "Overview",
+  verification: "Doctor verification",
+  users: "Users & access",
+  appointments: "Appointments",
+  transactions: "Transactions",
+};
+
+export function getAdminPageTitle(pathname: string): string {
+  if (
+    pathname === ADMIN_ROUTE_PATHS.verification ||
+    pathname.startsWith(`${ADMIN_ROUTE_PATHS.verification}/`)
+  ) {
+    return ADMIN_ROUTE_TITLES.verification;
+  }
+
+  if (
+    pathname === ADMIN_ROUTE_PATHS.users ||
+    pathname.startsWith(`${ADMIN_ROUTE_PATHS.users}/`)
+  ) {
+    return ADMIN_ROUTE_TITLES.users;
+  }
+
+  if (
+    pathname === ADMIN_ROUTE_PATHS.appointments ||
+    pathname.startsWith(`${ADMIN_ROUTE_PATHS.appointments}/`)
+  ) {
+    return ADMIN_ROUTE_TITLES.appointments;
+  }
+
+  if (
+    pathname === ADMIN_ROUTE_PATHS.transactions ||
+    pathname.startsWith(`${ADMIN_ROUTE_PATHS.transactions}/`)
+  ) {
+    return ADMIN_ROUTE_TITLES.transactions;
+  }
+
+  return ADMIN_ROUTE_TITLES.overview;
+}

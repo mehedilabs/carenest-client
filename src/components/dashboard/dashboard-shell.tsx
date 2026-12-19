@@ -18,7 +18,6 @@ import {
   Menu,
   NotebookPen,
   Search,
-  ShieldCheck,
   Stethoscope,
   UserCheck,
   UserRound,
@@ -29,7 +28,9 @@ import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { CareNestLogo } from "@/components/layout/carenest-logo";
+import { AdminShell } from "@/components/dashboard/admin/admin-shell";
 import { authClient } from "@/lib/auth-client";
+import { ADMIN_ROUTE_PATHS } from "@/lib/admin-routes";
 import { getRoleLabel, type UserRole } from "@/lib/role-routes";
 import { cn } from "@/lib/utils";
 
@@ -152,39 +153,33 @@ const SIDEBAR_ITEMS_BY_ROLE: Record<UserRole, SidebarNavItem[]> = {
   ADMIN: [
     {
       label: "Overview",
-      href: "/dashboard/admin",
+      href: ADMIN_ROUTE_PATHS.overview,
       sectionKey: null,
       icon: LayoutDashboard,
     },
     {
       label: "Doctor Verification",
-      href: "/dashboard/admin?section=verification",
-      sectionKey: "verification",
+      href: ADMIN_ROUTE_PATHS.verification,
+      sectionKey: null,
       icon: UserCheck,
     },
     {
-      label: "Users & Roles",
-      href: "/dashboard/admin?section=users",
-      sectionKey: "users",
+      label: "Users & Access",
+      href: ADMIN_ROUTE_PATHS.users,
+      sectionKey: null,
       icon: Users,
     },
     {
       label: "Appointments",
-      href: "/dashboard/admin?section=appointments",
-      sectionKey: "appointments",
+      href: ADMIN_ROUTE_PATHS.appointments,
+      sectionKey: null,
       icon: CalendarCheck,
     },
     {
       label: "Transactions",
-      href: "/dashboard/admin?section=transactions",
-      sectionKey: "transactions",
+      href: ADMIN_ROUTE_PATHS.transactions,
+      sectionKey: null,
       icon: CreditCard,
-    },
-    {
-      label: "Top Specialties",
-      href: "/dashboard/admin?section=specialties",
-      sectionKey: "specialties",
-      icon: BarChart3,
     },
   ],
 };
@@ -293,6 +288,20 @@ export function DashboardShell({
       signingOutRef.current = false;
       setIsSigningOut(false);
     }
+  }
+
+  if (user.role === "ADMIN") {
+    return (
+      <AdminShell
+        user={{
+          name: user.name,
+          email: user.email,
+          image: user.image ?? null,
+        }}
+      >
+        {children}
+      </AdminShell>
+    );
   }
 
   const sidebarContent = (
@@ -422,8 +431,6 @@ export function DashboardShell({
             <span className="bg-secondary text-secondary-foreground hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold sm:inline-flex">
               {user.role === "OPERATOR" ? (
                 <Stethoscope aria-hidden="true" className="size-3.5" />
-              ) : user.role === "ADMIN" ? (
-                <ShieldCheck aria-hidden="true" className="size-3.5" />
               ) : (
                 <UserRound aria-hidden="true" className="size-3.5" />
               )}

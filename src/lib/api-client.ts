@@ -114,6 +114,38 @@ export interface AdminOverview {
   recentAppointments: AdminOverviewAppointment[];
 }
 
+export interface AdminAppointmentPayment {
+  id: string;
+  amount: number;
+  currency: string;
+  status: PaymentRecord["status"];
+  refundStatus: "NONE" | "PENDING" | "SUCCEEDED" | "FAILED";
+  transactionRef: string | null;
+  stripePaymentIntentId: string | null;
+  stripeCheckoutSessionId: string;
+  paidAt: string | null;
+  refundedAt: string | null;
+  paymentMethod: string;
+}
+
+export interface AdminAppointment {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  patientName: string;
+  doctorName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  mode: "ONLINE" | "IN_PERSON";
+  status: AppointmentStatus;
+  attendanceStatus: AttendanceStatus;
+  consultationFee: number;
+  payment: AdminAppointmentPayment | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PublicDoctor {
   id: string;
   name: string;
@@ -522,6 +554,27 @@ export async function listAdminTransactions(query: {
     transactions: PaymentRecord[];
     pagination: DoctorsPaginationMeta;
   }>(qs ? `/admin/transactions?${qs}` : "/admin/transactions");
+}
+
+export async function listAdminAppointments(query: {
+  search?: string;
+  status?: AppointmentStatus | "";
+  page?: number;
+  limit?: number;
+} = {}): Promise<{
+  appointments: AdminAppointment[];
+  pagination: DoctorsPaginationMeta;
+}> {
+  const params = new URLSearchParams();
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  const qs = params.toString();
+  return fetchExpressApi<{
+    appointments: AdminAppointment[];
+    pagination: DoctorsPaginationMeta;
+  }>(qs ? `/admin/appointments?${qs}` : "/admin/appointments");
 }
 
 export async function listMySlots(): Promise<DoctorSlot[]> {

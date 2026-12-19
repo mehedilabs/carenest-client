@@ -5,9 +5,14 @@ import { cn } from "@/lib/utils";
 type CareNestLogoProps = {
   className?: string;
   onClick?: () => void;
+  inverted?: boolean;
 };
 
-export function CareNestLogo({ className, onClick }: CareNestLogoProps) {
+export function CareNestLogo({
+  className,
+  onClick,
+  inverted = false,
+}: CareNestLogoProps) {
   return (
     <Link
       href="/"
@@ -55,10 +60,23 @@ export function CareNestLogo({ className, onClick }: CareNestLogoProps) {
 
       {/* Text Container with Brand Name & Tagline */}
       <div className="flex flex-col leading-none">
-        <span className="font-heading text-xl font-bold tracking-tight text-primary">
-          Care<span className="text-accent">Nest</span>
+        <span
+          className={cn(
+            "font-heading text-xl font-bold tracking-tight",
+            inverted ? "text-white" : "text-primary",
+          )}
+        >
+          Care
+          <span className={inverted ? "text-admin-gold" : "text-accent"}>
+            Nest
+          </span>
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 mt-0.5">
+        <span
+          className={cn(
+            "mt-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase",
+            inverted ? "text-white/50" : "text-muted-foreground/80",
+          )}
+        >
           Healthcare Services
         </span>
       </div>

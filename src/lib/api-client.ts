@@ -1057,3 +1057,147 @@ export async function submitAppointmentReview(
   );
   return data.appointment;
 }
+
+export type WebsiteReviewStatus = "PENDING" | "ACTIVE" | "INACTIVE";
+export type WebsiteReviewReviewerRole = "USER" | "OPERATOR";
+export type PublicWebsiteReviewSortBy = "newest" | "rating";
+export type AdminWebsiteReviewSortBy = "newest" | "oldest" | "rating";
+export type WebsiteReviewSortOrder = "asc" | "desc";
+
+export interface PublicWebsiteReview {
+  id: string;
+  reviewerName: string;
+  reviewerRole: WebsiteReviewReviewerRole;
+  reviewerImage: string | null;
+  rating: number;
+  message: string;
+  createdAt: string;
+}
+
+export interface SubmittedWebsiteReview {
+  id: string;
+  status: WebsiteReviewStatus;
+  rating: number;
+  message: string;
+  createdAt: string;
+}
+
+export interface AdminWebsiteReview extends PublicWebsiteReview {
+  reviewerId: string;
+  status: WebsiteReviewStatus;
+  updatedAt: string;
+}
+
+export interface PaginatedPublicWebsiteReviewsResponse {
+  reviews: PublicWebsiteReview[];
+  pagination: DoctorsPaginationMeta;
+}
+
+export interface PaginatedAdminWebsiteReviewsResponse {
+  reviews: AdminWebsiteReview[];
+  pagination: DoctorsPaginationMeta;
+}
+
+export async function listPublicWebsiteReviews(
+  query: {
+    page?: number;
+    limit?: number;
+    sortBy?: PublicWebsiteReviewSortBy;
+    sortOrder?: WebsiteReviewSortOrder;
+    signal?: AbortSignal;
+  } = {},
+): Promise<PaginatedPublicWebsiteReviewsResponse> {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const qs = params.toString();
+  return fetchPublicApi<PaginatedPublicWebsiteReviewsResponse>(
+    qs ? `/website-reviews?${qs}` : "/website-reviews",
+    query.signal ? { signal: query.signal } : {},
+  );
+}
+
+export async function submitWebsiteReview(input: {
+  rating: number;
+  message: string;
+}): Promise<SubmittedWebsiteReview> {
+  const data = await fetchExpressApi<{ review: SubmittedWebsiteReview }>(
+    "/website-reviews",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        rating: input.rating,
+        message: input.message,
+      }),
+    },
+  );
+  return data.review;
+}
+
+export async function listAdminWebsiteReviews(
+  query: {
+    status?: WebsiteReviewStatus;
+    search?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: AdminWebsiteReviewSortBy;
+    sortOrder?: WebsiteReviewSortOrder;
+    signal?: AbortSignal;
+  } = {},
+): Promise<PaginatedAdminWebsiteReviewsResponse> {
+  const params = new URLSearchParams();
+  if (query.status) params.set("status", query.status);
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const qs = params.toString();
+  return fetchExpressApi<PaginatedAdminWebsiteReviewsResponse>(
+    qs ? `/admin/website-reviews?${qs}` : "/admin/website-reviews",
+    query.signal ? { signal: query.signal } : {},
+  );
+}
+
+export async function approveAdminWebsiteReview(
+  reviewId: string,
+): Promise<AdminWebsiteReview> {
+  const data = await fetchExpressApi<{ review: AdminWebsiteReview }>(
+    `/admin/website-reviews/${encodeURIComponent(reviewId)}/approve`,
+    { method: "PATCH" },
+  );
+  return data.review;
+}
+
+export async function deactivateAdminWebsiteReview(
+  reviewId: string,
+): Promise<AdminWebsiteReview> {
+  const data = await fetchExpressApi<{ review: AdminWebsiteReview }>(
+    `/admin/website-reviews/${encodeURIComponent(reviewId)}/deactivate`,
+    { method: "PATCH" },
+  );
+  return data.review;
+}
+
+export async function reactivateAdminWebsiteReview(
+  reviewId: string,
+): Promise<AdminWebsiteReview> {
+  const data = await fetchExpressApi<{ review: AdminWebsiteReview }>(
+    `/admin/website-reviews/${encodeURIComponent(reviewId)}/reactivate`,
+    { method: "PATCH" },
+  );
+  return data.review;
+}
+
+export async function deleteAdminWebsiteReview(
+  reviewId: string,
+): Promise<{ id: string }> {
+  return fetchExpressApi<{ id: string }>(
+    `/admin/website-reviews/${encodeURIComponent(reviewId)}`,
+    { method: "DELETE" },
+  );
+}

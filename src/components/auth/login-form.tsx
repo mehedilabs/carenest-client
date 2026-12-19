@@ -91,7 +91,7 @@ function getGoogleStartErrorMessage(
   }
 }
 
-export function LoginForm() {
+export function LoginForm({ redirectTo = null }: { redirectTo?: string | null }) {
   const router = useRouter();
   const [values, setValues] = useState<LoginFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
@@ -186,7 +186,7 @@ export function LoginForm() {
       toast.success("Login successful!", {
         description: "Welcome back to CareNest.",
       });
-      router.push(getDashboardPathForRole(userRole));
+      router.push(redirectTo ?? getDashboardPathForRole(userRole));
       router.refresh();
     } catch {
       const message = GENERIC_LOGIN_ERROR_MESSAGE;
@@ -209,7 +209,7 @@ export function LoginForm() {
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: GOOGLE_AUTH_SUCCESS_URL,
+        callbackURL: redirectTo ?? GOOGLE_AUTH_SUCCESS_URL,
         errorCallbackURL: GOOGLE_AUTH_ERROR_URL,
       });
 

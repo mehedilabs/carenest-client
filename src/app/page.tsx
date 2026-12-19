@@ -3,6 +3,7 @@ import { FeaturedSpecialistsSection } from "@/components/home/featured-specialis
 import { FindSpecialistsSection } from "@/components/home/find-specialists-section";
 import { HeroSection } from "@/components/home/hero-section";
 import { HowCareNestWorksSection } from "@/components/home/how-carenest-works-section";
+import { TrustFeedbackSection } from "@/components/home/trust-feedback-section";
 
 export default function Home() {
   return (
@@ -11,6 +12,7 @@ export default function Home() {
       <FeaturedSpecialistsSection />
       <BrowseDepartmentsSection />
       <HowCareNestWorksSection />
+      <TrustFeedbackSection />
       <FindSpecialistsSection />
     </>
   );

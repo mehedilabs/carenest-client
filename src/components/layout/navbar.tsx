@@ -47,7 +47,11 @@ import {
 } from "@/lib/role-routes";
 import { cn } from "@/lib/utils";
 
-const navLinks = [
+const navLinks: readonly {
+  id: string;
+  label: string;
+  href: string | null;
+}[] = [
   { id: "home", label: "Home", href: "/" },
   { id: "find-specialists", label: "Find Specialists", href: "/doctors" },
   {
@@ -63,7 +67,7 @@ const navLinks = [
   {
     id: "ai-health-assistant",
     label: "AI Health Assistant",
-    href: null,
+    href: "/ai-health-assistant",
   },
 ] as const;
 

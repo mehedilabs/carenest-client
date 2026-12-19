@@ -95,6 +95,33 @@ export interface UpdateProfileInput {
   professional?: Partial<ProfileProfessional>;
 }
 
+export interface AiAssistantMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AiAssistantSpecialist {
+  id: string;
+  name: string;
+  image: string | null;
+  department: string;
+  specialtyTitle: string;
+  clinicAffiliation: string;
+  city: string;
+  consultationFee: number;
+  verified: true;
+  profileHref: string;
+}
+
+export interface AiAssistantResponse {
+  message: string;
+  recommendedDepartments: string[];
+  guidance: string[];
+  safetyNotice: string;
+  emergency: boolean;
+  specialists: AiAssistantSpecialist[];
+}
+
 export type AdminAccountStatus = "ACTIVE" | "SUSPENDED";
 
 export interface AdminUser {
@@ -445,6 +472,15 @@ async function fetchExpressApi<T>(
 export async function getMyProfile(): Promise<Profile> {
   const data = await fetchExpressApi<{ profile: Profile }>("/profile");
   return data.profile;
+}
+
+export async function chatWithAiAssistant(
+  input: { message: string; history?: AiAssistantMessage[] },
+): Promise<AiAssistantResponse> {
+  return fetchExpressApi<AiAssistantResponse>("/ai-assistant/chat", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export async function updateMyProfile(

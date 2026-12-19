@@ -103,7 +103,7 @@ function SocialLinks() {
           type="button"
           aria-label={`${social.name} - Coming soon`}
           onClick={() => showComingSoon(social.name)}
-          className="group flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white/65 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-primary hover:text-white hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="group flex size-10 items-center justify-center rounded-xl border border-primary/15 bg-white/60 text-[var(--chart-5)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-primary hover:text-white hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <SocialIcon type={social.type} />
         </button>
@@ -122,18 +122,18 @@ function FooterSection({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <section className="border-b border-white/10 pb-4 md:border-none md:pb-0">
+    <section className="border-b border-primary/15 pb-4 md:border-none md:pb-0">
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
         aria-expanded={isOpen}
         className="flex w-full items-center justify-between py-2 text-left md:mb-5 md:cursor-default md:py-0"
       >
-        <h3 className="text-sm font-semibold tracking-wide text-white">
+        <h3 className="text-sm font-semibold tracking-wide text-primary">
           {title}
         </h3>
 
-        <span className="flex size-7 items-center justify-center rounded-lg bg-white/[0.06] text-white/70 md:hidden">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-[var(--chart-5)] md:hidden">
           <Plus
             className={`footer-plus-icon size-4 transition-transform duration-300 ${
               isOpen ? "rotate-45" : ""
@@ -161,7 +161,7 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="group flex w-fit items-center gap-1 text-[13px] text-white/55 transition-colors duration-200 hover:text-primary"
+      className="group flex w-fit items-center gap-1 text-[13px] text-[var(--chart-5)] transition-colors duration-200 hover:text-primary"
     >
       {children}
       <ArrowUpRight className="size-3 -translate-y-0.5 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" />
@@ -181,7 +181,7 @@ export function Footer() {
   if (shouldHide) return null;
 
   return (
-    <footer className="relative mt-auto overflow-hidden bg-[#092d32] text-white">
+    <footer className="relative border-t-1 mt-auto overflow-hidden bg-[var( --brand-white)] text-[var(--chart-5)]">
       {/* Decorative background */}
       <div className="pointer-events-none absolute -right-32 -top-40 size-96 rounded-full bg-primary/10 blur-[100px]" />
       <div className="pointer-events-none absolute -bottom-40 -left-32 size-96 rounded-full bg-emerald-400/10 blur-[100px]" />
@@ -192,7 +192,6 @@ export function Footer() {
           {/* Brand */}
           <div className="max-w-sm">
             <CareNestLogo
-              inverted
               onClick={(event) => {
                 if (pathname === "/") {
                   event.preventDefault();
@@ -209,19 +208,19 @@ export function Footer() {
               }}
             />
 
-            <p className="mt-5 max-w-xs text-sm leading-7 text-white/60">
+            <p className="mt-5 max-w-xs text-sm leading-7 text-[var(--chart-5)]">
               Your trusted partner in finding the right healthcare
               professionals. Making quality healthcare more accessible,
               convenient, and connected.
             </p>
 
-            <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
+            <div className="mt-6 rounded-xl border border-primary/15 bg-white/60 p-4">
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
                 <Heart className="size-4 fill-primary text-primary" />
                 Health Disclaimer
               </div>
 
-              <p className="text-xs leading-6 text-white/50">
+              <p className="text-xs leading-6 text-[var(--chart-5)]/80">
                 CareNest is a healthcare appointment platform, not an emergency
                 medical service. Information provided on this platform is not a
                 substitute for professional medical advice, diagnosis, or
@@ -250,21 +249,21 @@ export function Footer() {
           </FooterSection>
 
           <FooterSection title="Connect With Us">
-            <p className="mb-2 max-w-xs text-[13px] leading-6 text-white/55">
+            <p className="mb-2 max-w-xs text-[13px] leading-6 text-[var(--chart-5)]">
               Follow CareNest for healthcare updates, platform news, and helpful
               information.
             </p>
 
             <SocialLinks />
 
-            <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="text-xs leading-6 text-white/45">
+            <div className="mt-4 border-t border-primary/15 pt-4">
+              <p className="text-xs leading-6 text-[var(--chart-5)]/80">
                 Have questions or feedback?
               </p>
 
               <Link
                 href="/reviews"
-                className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-white/45 transition-colors hover:text-white"
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--chart-5)] transition-colors hover:text-primary"
               >
                 Share your experience
                 <ArrowUpRight className="size-4" />
@@ -274,12 +273,12 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <p className="text-xs text-white/45">
+        <div className="flex flex-col gap-3 border-t border-primary/15 py-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <p className="text-xs text-[var(--chart-5)]/80">
             © {new Date().getFullYear()} CareNest. All rights reserved.
           </p>
 
-          <p className="text-xs text-white/45">
+          <p className="text-xs text-[var(--chart-5)]/80">
             Made with{" "}
             <Heart className="mx-0.5 inline size-3 fill-primary text-primary" />{" "}
             for better healthcare.

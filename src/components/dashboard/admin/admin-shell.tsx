@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   CalendarCheck,
   CreditCard,
+  Home,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -358,23 +359,14 @@ export function AdminShell({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={isSigningOut}
-              aria-label="Logout"
-              className="border-border text-foreground/75 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring/40 inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 disabled:opacity-60 sm:px-3 sm:text-sm"
+            <Link
+              href="/"
+              aria-label="Home"
+              className="border-border text-primary hover:bg-secondary focus-visible:ring-ring/40 inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 sm:px-3 sm:text-sm md:hidden"
             >
-              {isSigningOut ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-4 animate-spin motion-reduce:animate-none"
-                />
-              ) : (
-                <LogOut aria-hidden="true" className="size-4" />
-              )}
-              <span className="hidden sm:inline">Logout</span>
-            </button>
+              <Home aria-hidden="true" className="size-4" />
+              <span>Home</span>
+            </Link>
           </div>
         </header>
 

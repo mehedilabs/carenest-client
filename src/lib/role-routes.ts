@@ -37,12 +37,13 @@ export function getRoleLabel(role?: string | null): string {
 export function getProfileSettingsPath(role?: string | null): string {
   const normalized = normalizeUserRole(role);
   if (normalized === "ADMIN") {
-    return ADMIN_ROUTE_PATHS.overview;
+    return ADMIN_ROUTE_PATHS.profile;
   }
   return `${ROLE_DASHBOARD_PATHS[normalized]}?section=profile`;
 }
 
 export interface RoleNavLink {
+  id: string;
   label: string;
   href: string;
 }
@@ -51,24 +52,43 @@ export function getRoleNavLinks(role?: string | null): RoleNavLink[] {
   switch (normalizeUserRole(role)) {
     case "OPERATOR":
       return [
-        { label: "Doctor Dashboard", href: "/dashboard/operator" },
-        { label: "Manage Schedule", href: "/dashboard/operator?section=schedule" },
-        { label: "Patient Queue", href: "/dashboard/operator?section=queue" },
+        {
+          id: "dashboard",
+          label: "Doctor Dashboard",
+          href: "/dashboard/operator",
+        },
+        {
+          id: "schedule-queue",
+          label: "Schedule Queue",
+          href: "/dashboard/operator?section=queue",
+        },
       ];
     case "ADMIN":
       return [
-        { label: "Admin Dashboard", href: ADMIN_ROUTE_PATHS.overview },
-        { label: "Doctor Verification", href: ADMIN_ROUTE_PATHS.verification },
-        { label: "Users & Access", href: ADMIN_ROUTE_PATHS.users },
-        { label: "Appointments", href: ADMIN_ROUTE_PATHS.appointments },
-        { label: "Transactions", href: ADMIN_ROUTE_PATHS.transactions },
+        {
+          id: "dashboard",
+          label: "Admin Dashboard",
+          href: ADMIN_ROUTE_PATHS.overview,
+        },
+        {
+          id: "appointments",
+          label: "Appointments",
+          href: ADMIN_ROUTE_PATHS.appointments,
+        },
       ];
     case "USER":
     default:
       return [
-        { label: "Patient Dashboard", href: "/dashboard/patient" },
-        { label: "Find Specialists", href: "/doctors" },
-        { label: "My Appointments", href: "/dashboard/patient?section=appointments" },
+        {
+          id: "dashboard",
+          label: "Patient Dashboard",
+          href: "/dashboard/patient",
+        },
+        {
+          id: "appointments",
+          label: "My Appointments",
+          href: "/dashboard/patient?section=appointments",
+        },
       ];
   }
 }

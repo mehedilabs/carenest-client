@@ -111,9 +111,7 @@ export function FindSpecialistsSection() {
                   <span
                     aria-hidden="true"
                     className="text-primary/20 font-heading text-sm font-bold tracking-widest"
-                  >
-                    0{index + 1}
-                  </span>
+                  ></span>
                 </div>
                 <h3 className="font-heading text-primary mt-4 text-base font-bold">
                   {title}

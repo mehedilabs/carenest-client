@@ -273,7 +273,24 @@ export function Navbar() {
     >
       <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/85 sticky top-0 z-50 w-full border-b backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <CareNestLogo onClick={closeMenu} />
+          <CareNestLogo
+            onClick={(event) => {
+              closeMenu();
+
+              if (pathname === "/") {
+                event.preventDefault();
+
+                const prefersReducedMotion = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches;
+
+                window.scrollTo({
+                  top: 0,
+                  behavior: prefersReducedMotion ? "auto" : "smooth",
+                });
+              }
+            }}
+          />
 
           <nav
             aria-label="Primary"

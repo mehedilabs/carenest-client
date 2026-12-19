@@ -1,10 +1,10 @@
 import Link from "next/link";
-
+import type { MouseEventHandler } from "react";
 import { cn } from "@/lib/utils";
 
 type CareNestLogoProps = {
   className?: string;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   inverted?: boolean;
 };
 

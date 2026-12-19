@@ -79,6 +79,12 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+      bio: {
+        type: "string",
+        required: false,
+        input: false,
+        returned: true,
+      },
       role: {
         type: ["USER", "OPERATOR", "ADMIN"],
         required: true,

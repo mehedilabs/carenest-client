@@ -5,6 +5,7 @@ export const ADMIN_ROUTE_PATHS = {
   appointments: "/dashboard/admin/appointments",
   transactions: "/dashboard/admin/transactions",
   reviews: "/dashboard/admin/reviews",
+  profile: "/dashboard/admin/profile",
 } as const;
 
 export type AdminRouteKey = keyof typeof ADMIN_ROUTE_PATHS;
@@ -16,6 +17,7 @@ export const ADMIN_ROUTE_TITLES: Record<AdminRouteKey, string> = {
   appointments: "Appointments",
   transactions: "Transactions",
   reviews: "Website Reviews",
+  profile: "My Profile",
 };
 
 export function getAdminPageTitle(pathname: string): string {
@@ -52,6 +54,13 @@ export function getAdminPageTitle(pathname: string): string {
     pathname.startsWith(`${ADMIN_ROUTE_PATHS.reviews}/`)
   ) {
     return ADMIN_ROUTE_TITLES.reviews;
+  }
+
+  if (
+    pathname === ADMIN_ROUTE_PATHS.profile ||
+    pathname.startsWith(`${ADMIN_ROUTE_PATHS.profile}/`)
+  ) {
+    return ADMIN_ROUTE_TITLES.profile;
   }
 
   return ADMIN_ROUTE_TITLES.overview;

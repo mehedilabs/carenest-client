@@ -36,6 +36,7 @@ import {
 } from "@/components/dashboard/dashboard-ui";
 import { PatientNotesView } from "@/components/dashboard/patient-notes-view";
 import { PatientPrescriptionsView } from "@/components/dashboard/patient-prescriptions-view";
+import { ProfilePage } from "@/components/dashboard/profile-page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ApiError,
@@ -1209,38 +1210,7 @@ export function PatientDashboard({
   }
 
   if (activeSection === "profile") {
-    return (
-      <div className="space-y-6">
-        <SectionCard
-          id="profile"
-          title="My Profile"
-          description="Your CareNest patient account details"
-          action={
-            <UserRound
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-            <div className="border-border bg-muted/30 rounded-xl border p-4">
-              <dt className="text-muted-foreground text-xs font-medium">
-                Patient Name
-              </dt>
-              <dd className="text-primary mt-1 font-semibold">{userName}</dd>
-            </div>
-            <div className="border-border bg-muted/30 rounded-xl border p-4">
-              <dt className="text-muted-foreground text-xs font-medium">
-                Account Email
-              </dt>
-              <dd className="text-primary mt-1 truncate font-semibold">
-                {userEmail}
-              </dd>
-            </div>
-          </dl>
-        </SectionCard>
-      </div>
-    );
+    return <ProfilePage role="USER" />;
   }
 
   // Overview section (default)

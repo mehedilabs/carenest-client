@@ -15,6 +15,7 @@ import {
   MessageSquareQuote,
   ShieldCheck,
   UserCheck,
+  UserRound,
   Users,
   X,
   type LucideIcon,
@@ -75,6 +76,16 @@ const ADMIN_NAV_GROUPS: { label: string; items: AdminNavItem[] }[] = [
         label: "Website Reviews",
         href: ADMIN_ROUTE_PATHS.reviews,
         icon: MessageSquareQuote,
+      },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      {
+        label: "My Profile",
+        href: ADMIN_ROUTE_PATHS.profile,
+        icon: UserRound,
       },
     ],
   },

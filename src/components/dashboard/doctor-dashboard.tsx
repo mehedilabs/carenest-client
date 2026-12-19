@@ -34,6 +34,7 @@ import { DoctorPatientRecords } from "@/components/dashboard/doctor-patient-reco
 import { DoctorPaymentsPanel } from "@/components/dashboard/doctor-payments-panel";
 import { DoctorPrescriptionsManager } from "@/components/dashboard/doctor-prescriptions-manager";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
+import { ProfilePage } from "@/components/dashboard/profile-page";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getOperatorAnalytics,
@@ -321,47 +322,7 @@ export function DoctorDashboard({
     return (
       <div className="space-y-6">
         {verificationBanner}
-        <SectionCard
-          id="profile"
-          title="My Profile"
-          description="Your CareNest specialist account details"
-          action={
-            <UserRound
-              aria-hidden="true"
-              className="text-accent size-5 shrink-0"
-            />
-          }
-        >
-          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-            <div className="border-border bg-muted/30 rounded-xl border p-4">
-              <dt className="text-muted-foreground text-xs font-medium">
-                Specialist Name
-              </dt>
-              <dd className="text-primary mt-1 font-semibold">{userName}</dd>
-            </div>
-            <div className="border-border bg-muted/30 rounded-xl border p-4">
-              <dt className="text-muted-foreground text-xs font-medium">
-                Account Email
-              </dt>
-              <dd className="text-primary mt-1 truncate font-semibold">
-                {userEmail}
-              </dd>
-            </div>
-            <div className="border-border bg-muted/30 rounded-xl border p-4 sm:col-span-2">
-              <dt className="text-muted-foreground text-xs font-medium">
-                Verification Status
-              </dt>
-              <dd className="mt-1.5">
-                <StatusBadge
-                  label={
-                    operatorVerified ? "Verified Specialist" : "Pending Approval"
-                  }
-                  tone={operatorVerified ? "confirmed" : "pending"}
-                />
-              </dd>
-            </div>
-          </dl>
-        </SectionCard>
+        <ProfilePage role="OPERATOR" />
       </div>
     );
   }

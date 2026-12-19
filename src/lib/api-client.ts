@@ -63,6 +63,38 @@ export interface DoctorApplication {
 
 export type UserRole = "USER" | "OPERATOR" | "ADMIN";
 
+export interface ProfileProfessional {
+  department: string;
+  specialtyTitle: string;
+  bmdcLicenseNumber: string;
+  consultationFee: number;
+  clinicAffiliation: string;
+  city: string;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  image: string | null;
+  bio: string | null;
+  role: UserRole;
+  operatorVerified: boolean;
+  suspended: boolean;
+  professional: ProfileProfessional | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileInput {
+  name?: string;
+  phone?: string | null;
+  image?: string | null;
+  bio?: string | null;
+  professional?: Partial<ProfileProfessional>;
+}
+
 export type AdminAccountStatus = "ACTIVE" | "SUSPENDED";
 
 export interface AdminUser {
@@ -400,6 +432,21 @@ async function fetchExpressApi<T>(
   });
 
   return parseApiResponse<T>(response);
+}
+
+export async function getMyProfile(): Promise<Profile> {
+  const data = await fetchExpressApi<{ profile: Profile }>("/profile");
+  return data.profile;
+}
+
+export async function updateMyProfile(
+  input: UpdateProfileInput,
+): Promise<Profile> {
+  const data = await fetchExpressApi<{ profile: Profile }>("/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return data.profile;
 }
 
 export async function listApprovedDoctors(

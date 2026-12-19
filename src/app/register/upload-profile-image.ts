@@ -5,6 +5,7 @@ import {
   PROFILE_IMAGE_MAX_BYTES,
   PROFILE_IMAGE_MAX_MB,
 } from "@/lib/profile-image-rules";
+import { getServerSession } from "@/lib/server-auth";
 
 export type ProfileImageUploadResult =
   | {
@@ -132,4 +133,19 @@ export async function uploadProfileImage(
 
     return { success: false, error: UPLOAD_FAILED_MESSAGE };
   }
+}
+
+export async function uploadAuthenticatedProfileImage(
+  formData: FormData,
+): Promise<ProfileImageUploadResult> {
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    return {
+      success: false,
+      error: "Please log in again before uploading an avatar.",
+    };
+  }
+
+  return uploadProfileImage(formData);
 }

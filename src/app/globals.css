@@ -272,3 +272,33 @@
     animation: none;
   }
 }
+
+
+/* Footer mobile accordion plus icon */
+@keyframes footer-plus-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(41 163 145 / 0%);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgb(41 163 145 / 10%);
+  }
+}
+
+.footer-plus-icon {
+  animation: footer-plus-pulse 2.8s ease-in-out infinite;
+}
+
+.footer-plus-icon:hover {
+  background-color: var(--primary);
+  color: white;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-plus-icon {
+    animation: none;
+    transition: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Inter, Geist_Mono } from "next/font/google";
 import { AuthToastListener } from "@/components/auth/auth-toast-listener";
 import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -33,9 +34,10 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <Navbar />
         <main className="flex-1">{children}</main>
+        <Footer />
         <Toaster />
         <Suspense fallback={null}>
           <AuthToastListener />

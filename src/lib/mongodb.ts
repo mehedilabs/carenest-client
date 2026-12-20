@@ -21,8 +21,6 @@ export const mongoClient =
   globalForMongo.carenestMongoClient ??
   new MongoClient(mongoUri, { appName: "carenest-client" });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForMongo.carenestMongoClient = mongoClient;
-}
+globalForMongo.carenestMongoClient = mongoClient;
 
 export const mongoDb: Db = mongoClient.db(mongoDbName);

@@ -43,8 +43,22 @@ export async function proxy(request: NextRequest) {
     session = await auth.api.getSession({
       headers: request.headers,
     });
-  } catch {
-    session = null;
+  } catch (error) {
+    console.error("[CareNest] Proxy session lookup failed", {
+      errorName: error instanceof Error ? error.name : typeof error,
+    });
+
+    if (isDashboardRoute) {
+      return new NextResponse("Authentication service unavailable", {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      });
+    }
+
+    return NextResponse.next();
   }
 
   const user = session?.user;

@@ -2,9 +2,26 @@
 
 import { authClient } from "@/lib/auth-client";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ||
-  "http://localhost:5000";
+export function getApiBaseUrl(
+  configuredUrl = process.env.NEXT_PUBLIC_API_URL,
+  nodeEnv = process.env.NODE_ENV,
+): string {
+  const normalizedUrl = configuredUrl?.trim().replace(/\/+$/, "");
+
+  if (normalizedUrl) {
+    return normalizedUrl;
+  }
+
+  if (nodeEnv === "production") {
+    throw new Error(
+      "NEXT_PUBLIC_API_URL is not configured. Set it to the CareNest API base URL.",
+    );
+  }
+
+  return "http://localhost:5000";
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 interface ApiErrorDetail {
   field: string;

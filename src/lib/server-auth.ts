@@ -14,8 +14,11 @@ export async function getServerSession() {
       headers: await headers(),
     });
     return session ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    console.error("[CareNest] Server session lookup failed", {
+      errorName: error instanceof Error ? error.name : typeof error,
+    });
+    throw error;
   }
 }
 

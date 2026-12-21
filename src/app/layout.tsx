@@ -5,6 +5,7 @@ import { AuthToastListener } from "@/components/auth/auth-toast-listener";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/sonner";
+import { CareNestAiCompanion } from "@/components/ai/carenest-ai-companion";
 import "./globals.css";
 
 const inter = Inter({
@@ -38,6 +39,7 @@ export default function RootLayout({
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <CareNestAiCompanion />
         <Toaster />
         <Suspense fallback={null}>
           <AuthToastListener />

@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 
 import { DoctorDirectory } from "@/components/doctors/doctor-directory";
+import { SupportTicketsPanel } from "@/components/dashboard/support-tickets-panel";
 import {
   SectionCard,
   StatusBadge,
@@ -318,7 +319,8 @@ type PatientSection =
   | "payments"
   | "prescriptions"
   | "notes"
-  | "profile";
+  | "profile"
+  | "support-tickets";
 
 function resolvePatientSection(raw: string | null): PatientSection {
   switch (raw) {
@@ -328,6 +330,7 @@ function resolvePatientSection(raw: string | null): PatientSection {
     case "prescriptions":
     case "notes":
     case "profile":
+    case "support-tickets":
       return raw;
     default:
       return "overview";
@@ -1211,6 +1214,10 @@ export function PatientDashboard({
 
   if (activeSection === "profile") {
     return <ProfilePage role="USER" />;
+  }
+
+  if (activeSection === "support-tickets") {
+    return <SupportTicketsPanel role="USER" />;
   }
 
   // Overview section (default)

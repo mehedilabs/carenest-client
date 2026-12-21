@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
+  MessageSquareText,
   NotebookPen,
   Search,
   Stethoscope,
@@ -28,6 +29,7 @@ import { toast } from "sonner";
 import { CareNestLogo } from "@/components/layout/carenest-logo";
 import { AdminShell } from "@/components/dashboard/admin/admin-shell";
 import { authClient } from "@/lib/auth-client";
+import { SupportTicketUnread } from "@/components/dashboard/support-ticket-unread";
 import { getRoleLabel, type UserRole } from "@/lib/role-routes";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +61,7 @@ const PATIENT_SECTIONS = [
   "prescriptions",
   "notes",
   "profile",
+  "support-tickets",
 ];
 
 const DOCTOR_SECTIONS = [
@@ -70,6 +73,7 @@ const DOCTOR_SECTIONS = [
   "prescriptions",
   "notes",
   "profile",
+  "support-tickets",
 ];
 
 const SIDEBAR_GROUPS_BY_ROLE: Record<
@@ -131,6 +135,12 @@ const SIDEBAR_GROUPS_BY_ROLE: Record<
           href: "/dashboard/patient?section=profile",
           sectionKey: "profile",
           icon: UserRound,
+        },
+        {
+          label: "My Support Tickets",
+          href: "/dashboard/patient?section=support-tickets",
+          sectionKey: "support-tickets",
+          icon: MessageSquareText,
         },
       ],
     },
@@ -202,6 +212,12 @@ const SIDEBAR_GROUPS_BY_ROLE: Record<
           href: "/dashboard/operator?section=profile",
           sectionKey: "profile",
           icon: UserRound,
+        },
+        {
+          label: "My Support Tickets",
+          href: "/dashboard/operator?section=support-tickets",
+          sectionKey: "support-tickets",
+          icon: MessageSquareText,
         },
       ],
     },
@@ -408,6 +424,9 @@ export function DashboardShell({
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
+                    {item.sectionKey === "support-tickets" ? (
+                      <SupportTicketUnread role={user.role} />
+                    ) : null}
                   </Link>
                 );
               })}

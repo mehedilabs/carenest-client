@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { AlertCircle, LoaderCircle, Send } from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
+import { createSupportTicket } from "@/lib/api-client";
+import { normalizeUserRole } from "@/lib/role-routes";
 
 type ContactField = "name" | "email" | "subject" | "message";
 type ContactValues = Record<ContactField, string>;
@@ -15,6 +19,23 @@ const INITIAL_VALUES: ContactValues = {
   subject: "",
   message: "",
 };
+
+function createRequestId(): string {
+  const randomUuid = globalThis.crypto?.randomUUID?.();
+  if (randomUuid) {
+    return randomUuid;
+  }
+
+  const bytes = new Uint8Array(16);
+  globalThis.crypto?.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 function validate(values: ContactValues): ContactErrors {
   const errors: ContactErrors = {};
@@ -39,12 +60,17 @@ function validate(values: ContactValues): ContactErrors {
 }
 
 export function ContactForm() {
+  const { data: session, isPending } = authClient.useSession();
   const [values, setValues] = useState<ContactValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<
-    "idle" | "unavailable"
+    "idle" | "login-required" | "admin" | "success" | "error"
   >("idle");
+  const [statusMessage, setStatusMessage] = useState("");
+  const submittingRef = useRef(false);
+  const requestIdRef = useRef<string | null>(null);
+  const submissionFingerprintRef = useRef<string | null>(null);
 
   function updateField(field: ContactField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -52,8 +78,11 @@ export function ContactForm() {
     setStatus("idle");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) {
+      return;
+    }
     const nextErrors = validate(values);
 
     if (Object.keys(nextErrors).length > 0) {
@@ -62,13 +91,51 @@ export function ContactForm() {
       return;
     }
 
+    if (!session?.user) {
+      setStatus("login-required");
+      return;
+    }
+
+    const role = normalizeUserRole(session.user.role);
+    if (role === "ADMIN") {
+      setStatus("admin");
+      return;
+    }
+
+    const fingerprint = `${values.subject.trim()}\u0000${values.message.trim()}`;
+    if (submissionFingerprintRef.current !== fingerprint) {
+      submissionFingerprintRef.current = fingerprint;
+      requestIdRef.current = createRequestId();
+    }
+
+    submittingRef.current = true;
     setIsSubmitting(true);
     setStatus("idle");
 
-    queueMicrotask(() => {
+    try {
+      await createSupportTicket({
+        subject: values.subject,
+        message: values.message,
+        requestId: requestIdRef.current ?? "",
+      });
+      setValues(INITIAL_VALUES);
+      setStatus("success");
+      setStatusMessage(
+        "Your support ticket was created successfully. You can follow it from My Support Tickets.",
+      );
+      requestIdRef.current = null;
+      submissionFingerprintRef.current = null;
+    } catch (error) {
+      setStatus("error");
+      setStatusMessage(
+        error instanceof Error
+          ? error.message
+          : "The support ticket could not be created. Please try again.",
+      );
+    } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
-      setStatus("unavailable");
-    });
+    }
   }
 
   return (
@@ -85,9 +152,8 @@ export function ContactForm() {
           Tell us how we can help
         </h2>
         <p className="text-muted-foreground mt-2 text-sm leading-6">
-          This form validates support requests locally. A CareNest backend
-          integration is still required before a ticket can be submitted or
-          stored.
+          Submit a support request for your CareNest account. Patient and
+          doctor accounts can follow the conversation from their dashboard.
         </p>
       </div>
 
@@ -178,23 +244,43 @@ export function ContactForm() {
         ) : null}
       </label>
 
-      {status === "unavailable" ? (
+      {status === "login-required" ? (
         <div
           role="alert"
-          className="bg-destructive/10 text-destructive mt-4 flex gap-2 rounded-xl p-3 text-sm"
+          className="bg-secondary text-primary mt-4 rounded-xl p-3 text-sm"
         >
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Your request was validated but was not submitted. CareNest support
-            ticket integration is not available yet.
-          </p>
+          Please log in as a patient or doctor to submit a support ticket.{" "}
+          <Link href="/login" className="font-semibold underline">
+            Login
+          </Link>
+        </div>
+      ) : status === "admin" ? (
+        <div
+          role="alert"
+          className="bg-secondary text-primary mt-4 rounded-xl p-3 text-sm"
+        >
+          Administrator accounts cannot submit normal user support tickets.
+        </div>
+      ) : status === "success" || status === "error" ? (
+        <div
+          role="alert"
+          className={
+            status === "success"
+              ? "bg-secondary text-primary mt-4 flex gap-2 rounded-xl p-3 text-sm"
+              : "bg-destructive/10 text-destructive mt-4 flex gap-2 rounded-xl p-3 text-sm"
+          }
+        >
+          {status === "error" ? (
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          ) : null}
+          <p>{statusMessage}</p>
         </div>
       ) : null}
 
       <Button
         type="submit"
         size="lg"
-        disabled={isSubmitting}
+        disabled={isSubmitting || isPending}
         className="mt-5 h-11 w-full sm:w-auto"
       >
         {isSubmitting ? (
@@ -205,7 +291,7 @@ export function ContactForm() {
         ) : (
           <Send aria-hidden="true" />
         )}
-        {isSubmitting ? "Validating..." : "Submit support ticket"}
+        {isSubmitting ? "Submitting..." : "Submit support ticket"}
       </Button>
     </form>
   );

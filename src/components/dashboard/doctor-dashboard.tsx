@@ -35,6 +35,7 @@ import { DoctorPaymentsPanel } from "@/components/dashboard/doctor-payments-pane
 import { DoctorPrescriptionsManager } from "@/components/dashboard/doctor-prescriptions-manager";
 import { DoctorScheduleManager } from "@/components/dashboard/doctor-schedule-manager";
 import { ProfilePage } from "@/components/dashboard/profile-page";
+import { SupportTicketsPanel } from "@/components/dashboard/support-tickets-panel";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getOperatorAnalytics,
@@ -54,7 +55,8 @@ type DoctorSection =
   | "analytics"
   | "prescriptions"
   | "notes"
-  | "profile";
+  | "profile"
+  | "support-tickets";
 
 function resolveDoctorSection(raw: string | null): DoctorSection {
   switch (raw) {
@@ -66,6 +68,7 @@ function resolveDoctorSection(raw: string | null): DoctorSection {
     case "prescriptions":
     case "notes":
     case "profile":
+    case "support-tickets":
       return raw;
     default:
       return "overview";
@@ -325,6 +328,10 @@ export function DoctorDashboard({
         <ProfilePage role="OPERATOR" />
       </div>
     );
+  }
+
+  if (activeSection === "support-tickets") {
+    return <SupportTicketsPanel role="OPERATOR" />;
   }
 
   const snapshotReady = operatorVerified && !(isOverviewLoading && !analytics);

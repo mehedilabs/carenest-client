@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   MessageSquareQuote,
+  MessageSquareText,
   ShieldCheck,
   UserCheck,
   UserRound,
@@ -27,6 +28,7 @@ import { CareNestLogo } from "@/components/layout/carenest-logo";
 import { authClient } from "@/lib/auth-client";
 import { ADMIN_ROUTE_PATHS, getAdminPageTitle } from "@/lib/admin-routes";
 import { cn } from "@/lib/utils";
+import { SupportTicketUnread } from "@/components/dashboard/support-ticket-unread";
 
 interface AdminNavItem {
   label: string;
@@ -77,6 +79,11 @@ const ADMIN_NAV_GROUPS: { label: string; items: AdminNavItem[] }[] = [
         label: "Website Reviews",
         href: ADMIN_ROUTE_PATHS.reviews,
         icon: MessageSquareQuote,
+      },
+      {
+        label: "Support Tickets",
+        href: ADMIN_ROUTE_PATHS.supportTickets,
+        icon: MessageSquareText,
       },
     ],
   },
@@ -264,6 +271,9 @@ export function AdminShell({
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
+                    {item.href === ADMIN_ROUTE_PATHS.supportTickets ? (
+                      <SupportTicketUnread role="ADMIN" />
+                    ) : null}
                   </Link>
                 );
               })}

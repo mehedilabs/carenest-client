@@ -42,9 +42,8 @@ export function ContactPage() {
                 Support hotline
               </h2>
               <p className="text-muted-foreground mt-2 text-sm leading-6">
-                A verified CareNest support hotline number is not currently
-                available in the project. This field is intentionally left
-                unconfigured until an official number is provided.
+                Call the CareNest support hotline for account and platform
+                assistance.
               </p>
               <div className="bg-muted/70 mt-4 flex items-center gap-3 rounded-xl p-3">
                 <Phone aria-hidden="true" className="text-primary size-4" />
@@ -52,9 +51,12 @@ export function ContactPage() {
                   <p className="text-primary text-sm font-semibold">
                     Hotline number
                   </p>
-                  <p className="text-muted-foreground text-xs">
-                    To be configured
-                  </p>
+                  <a
+                    href="tel:+8801877168787"
+                    className="text-primary text-xs font-semibold underline"
+                  >
+                    +880 1877-168787
+                  </a>
                 </div>
               </div>
             </article>
@@ -78,10 +80,12 @@ export function ContactPage() {
                     <p className="text-destructive text-sm font-semibold">
                       Emergency helpline
                     </p>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      Official number not configured. Use your local emergency
-                      service.
-                    </p>
+                    <a
+                      href="tel:999"
+                      className="text-destructive mt-1 inline-block text-xs font-semibold underline"
+                    >
+                      Call Bangladesh emergency helpline 999
+                    </a>
                   </div>
                 </div>
               </div>
@@ -129,10 +133,9 @@ export function ContactPage() {
                 Support availability
               </h2>
               <p className="text-muted-foreground mt-2 text-sm leading-6">
-                Verified support hours and a working hotline have not been
-                configured. Until that information is available, the support
-                ticket form should not be treated as a real-time communication
-                channel.
+                The support hotline is available for platform assistance.
+                Emergency medical concerns should always use the local
+                emergency service.
               </p>
               <div className="mt-5 flex gap-3 rounded-2xl bg-secondary/60 p-4">
                 <ShieldCheck

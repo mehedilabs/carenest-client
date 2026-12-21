@@ -139,6 +139,64 @@ export interface AiAssistantResponse {
   specialists: AiAssistantSpecialist[];
 }
 
+export type SupportTicketStatus =
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "RESOLVED"
+  | "CLOSED";
+
+export interface SupportTicketMessage {
+  senderId: string;
+  senderRole: "USER" | "OPERATOR" | "ADMIN";
+  content: string;
+  createdAt: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  ticketNumber: string;
+  creatorRole: "USER" | "OPERATOR";
+  creatorName: string;
+  creatorEmail: string;
+  subject: string;
+  status: SupportTicketStatus;
+  messages: SupportTicketMessage[];
+  creatorUnreadCount: number;
+  adminUnreadCount: number;
+  conversationDeleted: boolean;
+  deletedAt: string | null;
+  deletedByAdminId: string | null;
+  lastActivityAt: string;
+  createdAt: string;
+  updatedAt: string;
+  canCreatorReply: boolean;
+  canAdminReply: boolean;
+}
+
+export interface SupportTicketListResult {
+  tickets: SupportTicket[];
+  unreadCount: number;
+}
+
+export interface SupportTicketSummary {
+  id: string;
+  ticketNumber: string;
+  creatorRole: "USER" | "OPERATOR";
+  creatorName: string;
+  subject: string;
+  status: SupportTicketStatus;
+  unreadCount: number;
+  conversationDeleted: boolean;
+  deletedAt: string | null;
+  lastActivityAt: string;
+  canReply: boolean;
+}
+
+export interface SupportTicketSummaryResult {
+  tickets: SupportTicketSummary[];
+  unreadCount: number;
+}
+
 export type AdminAccountStatus = "ACTIVE" | "SUSPENDED";
 
 export interface AdminUser {
@@ -498,6 +556,110 @@ export async function chatWithAiAssistant(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export async function createSupportTicket(input: {
+  subject: string;
+  message: string;
+  requestId: string;
+}): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    "/support-tickets",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+  return data.ticket;
+}
+
+export async function listSupportTickets(query?: {
+  search?: string;
+  status?: SupportTicketStatus;
+  role?: "USER" | "OPERATOR";
+}): Promise<SupportTicketListResult> {
+  const params = new URLSearchParams();
+  if (query?.search?.trim()) params.set("search", query.search.trim());
+  if (query?.status) params.set("status", query.status);
+  if (query?.role) params.set("role", query.role);
+  const suffix = params.toString();
+  return fetchExpressApi<SupportTicketListResult>(
+    `/support-tickets${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
+export async function getSupportTicketSummary(query?: {
+  search?: string;
+  status?: SupportTicketStatus;
+  role?: "USER" | "OPERATOR";
+}): Promise<SupportTicketSummaryResult> {
+  const params = new URLSearchParams();
+  if (query?.search?.trim()) params.set("search", query.search.trim());
+  if (query?.status) params.set("status", query.status);
+  if (query?.role) params.set("role", query.role);
+  const suffix = params.toString();
+  return fetchExpressApi<SupportTicketSummaryResult>(
+    `/support-tickets/summary${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
+export async function getSupportTicket(ticketId: string): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    `/support-tickets/${encodeURIComponent(ticketId)}`,
+  );
+  return data.ticket;
+}
+
+export async function replyToSupportTicket(
+  ticketId: string,
+  message: string,
+): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    `/support-tickets/${encodeURIComponent(ticketId)}/reply`,
+    {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    },
+  );
+  return data.ticket;
+}
+
+export async function markSupportTicketRead(
+  ticketId: string,
+  observedAt: string,
+): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    `/support-tickets/${encodeURIComponent(ticketId)}/read`,
+    {
+      method: "POST",
+      body: JSON.stringify({ observedAt }),
+    },
+  );
+  return data.ticket;
+}
+
+export async function updateSupportTicketStatus(
+  ticketId: string,
+  status: SupportTicketStatus,
+): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    `/support-tickets/${encodeURIComponent(ticketId)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+  return data.ticket;
+}
+
+export async function deleteSupportTicketConversation(
+  ticketId: string,
+): Promise<SupportTicket> {
+  const data = await fetchExpressApi<{ ticket: SupportTicket }>(
+    `/support-tickets/${encodeURIComponent(ticketId)}/conversation`,
+    { method: "DELETE" },
+  );
+  return data.ticket;
 }
 
 export async function updateMyProfile(

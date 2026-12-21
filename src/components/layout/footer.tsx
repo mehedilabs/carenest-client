@@ -11,6 +11,8 @@ const quickLinks = [
   { label: "Home", href: "/" },
   { label: "Find Specialists", href: "/doctors" },
   { label: "Patient Reviews", href: "/reviews" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact Us", href: "/contact" },
   { label: "Login", href: "/login" },
   { label: "Create Account", href: "/register" },
 ];

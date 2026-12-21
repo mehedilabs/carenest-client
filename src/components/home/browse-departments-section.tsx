@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -35,8 +35,6 @@ interface Department {
   icon: LucideIcon;
   pattern: DepartmentPattern;
 }
-
-const ROTATE_MS = 3000;
 
 const departments: Department[] = [
   {
@@ -80,7 +78,7 @@ const departments: Department[] = [
   },
   {
     name: "General Medicine",
-    tagline: "Everyday health & prevention",
+    tagline: "Everyday health",
     description:
       "Preventive care, common concerns, and a steady first point of contact.",
     icon: Stethoscope,
@@ -179,39 +177,34 @@ function ShowcaseContent({ department }: { department: Department }) {
 
   return (
     <div className="bg-primary text-primary-foreground absolute inset-0 overflow-hidden">
+      {/* glow */}
       <div
         aria-hidden="true"
         className="bg-accent/40 absolute -top-20 -left-16 size-56 rounded-full blur-3xl"
       />
-      <div
-        aria-hidden="true"
-        className="text-primary-foreground/10 pointer-events-none absolute inset-0 [background-image:linear-gradient(currentColor_1px,transparent_1px),linear-gradient(90deg,currentColor_1px,transparent_1px)] [background-size:32px_32px]"
-      />
       <ShowcaseDecoration pattern={department.pattern} />
 
-      <div className="relative z-10 flex h-full flex-col justify-between gap-6 p-5 sm:p-6">
-        <span className="border-primary-foreground/20 bg-primary-foreground/10 flex size-12 items-center justify-center rounded-2xl border backdrop-blur-sm">
-          <Icon aria-hidden="true" className="size-6" />
+      <div className="relative z-10 flex h-full flex-col justify-start gap-2 p-3 sm:gap-3 sm:p-6">
+        {/* icon */}
+        <span className="border-primary-foreground/20 bg-primary-foreground/10 flex size-8 items-center justify-center rounded-lg border backdrop-blur-sm sm:size-12 sm:rounded-2xl">
+          <Icon aria-hidden="true" className="size-4 sm:size-6" />
         </span>
 
-        <div>
-          <span className="border-primary-foreground/20 bg-primary-foreground/10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase backdrop-blur-sm">
+        {/* text block */}
+        <div className="min-w-0">
+          <span className="border-primary-foreground/20 bg-primary-foreground/10 inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[8px] font-semibold tracking-[0.1em] uppercase backdrop-blur-sm sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-[0.14em]">
             <span
               aria-hidden="true"
-              className="bg-accent size-1.5 rounded-full"
+              className="bg-accent size-1 shrink-0 rounded-full sm:size-1.5"
             />
-            {department.tagline}
+            <span className="truncate">{department.tagline}</span>
           </span>
-          <h3 className="font-heading mt-3 text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
+          <h3 className="font-heading mt-1 text-base leading-tight font-bold tracking-tight text-balance sm:mt-2 sm:text-3xl">
             {department.name}
           </h3>
-          <p className="text-primary-foreground/70 mt-2 line-clamp-2 text-xs leading-5 sm:text-sm">
+          <p className="text-primary-foreground/70 mt-1 line-clamp-2 text-[10px] leading-4 sm:mt-1.5 sm:text-sm sm:leading-5">
             {department.description}
           </p>
-          <span className="bg-primary-foreground text-primary mt-4 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-md sm:text-sm">
-            View specialists
-            <ArrowRight aria-hidden="true" className="size-3.5" />
-          </span>
         </div>
       </div>
     </div>
@@ -222,12 +215,10 @@ function CompactItem({
   department,
   active,
   onActivate,
-  onRelease,
 }: {
   department: Department;
   active: boolean;
   onActivate: () => void;
-  onRelease: () => void;
 }) {
   const Icon = department.icon;
 
@@ -236,13 +227,11 @@ function CompactItem({
       href={departmentHref(department.name)}
       aria-label={`Browse ${department.name} specialists`}
       onMouseEnter={onActivate}
-      onMouseLeave={onRelease}
       onFocus={(event) => {
         if (event.currentTarget.matches(":focus-visible")) onActivate();
       }}
-      onBlur={onRelease}
       className={cn(
-        "group relative flex h-full w-full items-center gap-2 overflow-hidden rounded-xl border p-2.5 transition-all duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:gap-3 sm:rounded-2xl sm:p-3 lg:p-4 motion-reduce:transition-none",
+        "group relative flex h-full w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border p-2 text-center transition-all duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:flex-row sm:items-center sm:justify-start sm:gap-3 sm:rounded-2xl sm:p-3 sm:text-left lg:p-4 motion-reduce:transition-none",
         active
           ? "border-primary bg-primary text-primary-foreground shadow-lg"
           : "border-border bg-card text-primary hover:border-accent/50",
@@ -257,7 +246,7 @@ function CompactItem({
 
       <span
         className={cn(
-          "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-10 sm:rounded-xl lg:size-11",
+          "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-10 sm:rounded-xl lg:size-11",
           active
             ? "bg-primary-foreground/15 text-primary-foreground"
             : "bg-secondary text-primary",
@@ -266,16 +255,16 @@ function CompactItem({
         <Icon aria-hidden="true" className="size-4 sm:size-5" />
       </span>
 
-      <span className="relative z-10 min-w-0 flex-1">
+      <span className="relative z-10 min-w-0 w-full sm:flex-1">
         <span
           className={cn(
-            "block text-[9px] leading-[1.15] font-semibold tracking-[0.06em] break-words uppercase sm:text-[10px] sm:tracking-[0.12em]",
+            "block truncate text-[8px] leading-[1.15] font-semibold tracking-[0.04em] uppercase sm:text-[10px] sm:tracking-[0.12em]",
             active ? "text-primary-foreground/70" : "text-accent",
           )}
         >
           {department.tagline}
         </span>
-        <span className="mt-0.5 block text-[12px] leading-[1.2] font-semibold break-words sm:text-sm lg:text-base">
+        <span className="mt-0.5 block truncate text-[12px] leading-[1.2] font-semibold sm:text-sm lg:text-base">
           {department.name}
         </span>
       </span>
@@ -295,17 +284,7 @@ function CompactItem({
 
 export function BrowseDepartmentsSection() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const reduceMotion = useReducedMotion();
-  const autoplay = !reduceMotion && !paused;
-
-  useEffect(() => {
-    if (!autoplay) return;
-    const id = window.setInterval(() => {
-      setActive((i) => (i + 1) % departments.length);
-    }, ROTATE_MS);
-    return () => window.clearInterval(id);
-  }, [autoplay]);
 
   const department = departments[active];
 
@@ -342,27 +321,29 @@ export function BrowseDepartmentsSection() {
         <div className="bg-primary/5 absolute -bottom-32 -left-24 size-[380px] rounded-full blur-3xl" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      {/* mobile e py-10, desktop e py-16/24 */}
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         {/* Header */}
         <motion.div
           {...headerMotionProps}
-          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
+          className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-end lg:justify-between"
         >
-          <div className="max-w-2xl">
-            <span className="border-border bg-card text-accent inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] uppercase shadow-xs">
-              <Sparkles aria-hidden="true" className="size-3.5" />
+          <div className="mx-auto max-w-2xl text-center sm:mx-0 sm:text-left">
+            <span className="bg-card/80 text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold sm:bg-secondary sm:text-xs">
               Specialty index
             </span>
             <h2
               id="browse-departments-heading"
-              className="font-heading text-primary mt-5 text-4xl leading-[1.02] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl"
+              className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
             >
-              Every specialty,{" "}
-              <span className="text-accent">in the spotlight.</span>
+              Find the Right Care{" "}
+              <span className="from-primary to-accent bg-gradient-to-r bg-clip-text text-transparent">
+                for Your Needs
+              </span>
             </h2>
-            <p className="text-muted-foreground mt-4 max-w-xl text-sm leading-7 sm:text-base sm:leading-8">
-              Six core care areas, one stage. Hover a department to preview it,
-              or click to jump into its verified specialist directory.
+            <p className="text-muted-foreground mt-1.5 text-xs leading-5 sm:mt-3 sm:text-base sm:leading-7">
+              Explore our medical departments and find the right specialist for
+              your health needs.
             </p>
           </div>
 
@@ -382,19 +363,12 @@ export function BrowseDepartmentsSection() {
         </motion.div>
 
         {/* Left: 2-column list · Right: small showcase */}
-        <div className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-12 lg:items-stretch lg:gap-6">
+        <div className="mt-5 grid gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-12 lg:items-stretch lg:gap-6">
           {/* Showcase (top on mobile, right on desktop) */}
           <Link
             href={departmentHref(department.name)}
             aria-label={`Browse ${department.name} specialists`}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={(event) => {
-              if (event.currentTarget.matches(":focus-visible"))
-                setPaused(true);
-            }}
-            onBlur={() => setPaused(false)}
-            className="focus-visible:ring-ring/50 relative order-1 block min-h-[270px] overflow-hidden rounded-3xl shadow-lg focus-visible:ring-3 focus-visible:outline-none lg:order-2 lg:col-span-4 lg:min-h-0"
+            className="focus-visible:ring-ring/50 relative order-1 block min-h-[170px] overflow-hidden rounded-2xl shadow-lg focus-visible:ring-3 focus-visible:outline-none sm:min-h-[270px] sm:rounded-3xl lg:order-2 lg:col-span-4 lg:min-h-0"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -414,11 +388,7 @@ export function BrowseDepartmentsSection() {
                 <CompactItem
                   department={item}
                   active={index === active}
-                  onActivate={() => {
-                    setActive(index);
-                    setPaused(true);
-                  }}
-                  onRelease={() => setPaused(false)}
+                  onActivate={() => setActive(index)}
                 />
               </li>
             ))}

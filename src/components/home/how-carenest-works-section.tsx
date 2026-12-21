@@ -12,7 +12,6 @@ import {
   FileText,
   LockKeyhole,
   NotebookPen,
-  Route,
   Search,
 } from "lucide-react";
 
@@ -72,16 +71,19 @@ const steps: JourneyStep[] = [
 
 function SearchPreview() {
   return (
-    <div className="border-border bg-secondary/40 rounded-2xl border p-3">
-      <div className="border-border bg-card text-muted-foreground flex items-center gap-2 rounded-xl border px-3 py-2 text-xs shadow-xs">
-        <Search aria-hidden="true" className="text-accent size-3.5 shrink-0" />
+    <div className="border-border bg-secondary/40 rounded-lg border p-2 sm:rounded-xl sm:p-2.5 lg:p-3">
+      <div className="border-border bg-card text-muted-foreground flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] shadow-xs sm:gap-2 sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-[11px] lg:px-3 lg:py-2 lg:text-xs">
+        <Search
+          aria-hidden="true"
+          className="text-accent size-2.5 shrink-0 sm:size-3 lg:size-3.5"
+        />
         <span>Specialty or doctor</span>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-1.5 flex flex-wrap gap-1 sm:mt-1.5 sm:gap-1.5">
         {["Department", "City", "Fee"].map((label) => (
           <span
             key={label}
-            className="border-border bg-card text-muted-foreground rounded-full border px-2 py-1 text-[10px] font-medium"
+            className="border-border bg-card text-muted-foreground rounded-full border px-1.5 py-0.5 text-[8px] font-medium sm:px-2 sm:text-[9px] lg:text-[10px]"
           >
             {label}
           </span>
@@ -93,17 +95,20 @@ function SearchPreview() {
 
 function SlotPreview() {
   return (
-    <div className="border-border bg-secondary/40 rounded-2xl border p-3">
-      <div className="text-primary flex items-center gap-2 text-xs font-semibold">
-        <CalendarDays aria-hidden="true" className="text-accent size-4" />
+    <div className="border-border bg-secondary/40 rounded-lg border p-2 sm:rounded-xl sm:p-2.5 lg:p-3">
+      <div className="text-primary flex items-center gap-1.5 text-[10px] font-semibold sm:gap-2 sm:text-[11px] lg:text-xs">
+        <CalendarDays
+          aria-hidden="true"
+          className="text-accent size-3 sm:size-3.5 lg:size-4"
+        />
         Choose a date &amp; time
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1.5">
+      <div className="mt-1.5 grid grid-cols-3 gap-1 sm:mt-2 sm:gap-1.5 lg:mt-3">
         {[0, 1, 2].map((item) => (
           <span
             key={item}
             className={cn(
-              "h-8 rounded-lg border",
+              "h-5 rounded-md border sm:h-6 lg:h-8 lg:rounded-lg",
               item === 0
                 ? "border-accent/40 bg-accent/10"
                 : "border-border bg-card",
@@ -111,8 +116,8 @@ function SlotPreview() {
           />
         ))}
       </div>
-      <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-[10px]">
-        <Clock3 aria-hidden="true" className="size-3" />
+      <p className="text-muted-foreground mt-1.5 flex items-center gap-1 text-[8px] sm:mt-1.5 sm:gap-1.5 sm:text-[9px] lg:mt-2 lg:text-[10px]">
+        <Clock3 aria-hidden="true" className="size-2.5 sm:size-3" />
         Slots come from the doctor&apos;s schedule
       </p>
     </div>
@@ -121,23 +126,28 @@ function SlotPreview() {
 
 function PaymentPreview() {
   return (
-    <div className="border-border bg-secondary/40 rounded-2xl border p-3">
-      <div className="flex items-center gap-3">
-        <span className="bg-accent/10 text-accent flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <CreditCard aria-hidden="true" className="size-4" />
+    <div className="border-border bg-secondary/40 rounded-lg border p-2 sm:rounded-xl sm:p-2.5 lg:p-3">
+      <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3">
+        <span className="bg-accent/10 text-accent flex size-6 shrink-0 items-center justify-center rounded-md sm:size-7 sm:rounded-lg lg:size-9 lg:rounded-xl">
+          <CreditCard
+            aria-hidden="true"
+            className="size-3 sm:size-3.5 lg:size-4"
+          />
         </span>
         <div className="min-w-0">
-          <p className="text-primary text-xs font-semibold">Stripe Checkout</p>
-          <p className="text-muted-foreground text-[10px]">
+          <p className="text-primary text-[10px] font-semibold sm:text-[11px] lg:text-xs">
+            Stripe Checkout
+          </p>
+          <p className="text-muted-foreground text-[8px] sm:text-[9px] lg:text-[10px]">
             Secure online payment
           </p>
         </div>
         <LockKeyhole
           aria-hidden="true"
-          className="text-accent ml-auto size-4 shrink-0"
+          className="text-accent ml-auto size-3 shrink-0 sm:size-3.5 lg:size-4"
         />
       </div>
-      <p className="text-muted-foreground border-border mt-3 border-t pt-2 text-[10px] leading-4">
+      <p className="text-muted-foreground border-border mt-1.5 border-t pt-1.5 text-[8px] leading-3.5 sm:mt-2 sm:pt-1.5 sm:text-[9px] sm:leading-4 lg:mt-3 lg:pt-2 lg:text-[10px]">
         Your slot is held for five minutes while you complete payment.
       </p>
     </div>
@@ -146,23 +156,26 @@ function PaymentPreview() {
 
 function ConsultationPreview() {
   return (
-    <div className="border-border bg-secondary/40 rounded-2xl border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-primary inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-          <CalendarCheck2 aria-hidden="true" className="text-accent size-3.5" />
+    <div className="border-border bg-secondary/40 rounded-lg border p-2 sm:rounded-xl sm:p-2.5 lg:p-3">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <span className="text-primary inline-flex min-w-0 items-center gap-1 text-[10px] font-semibold sm:gap-1.5 sm:text-[11px] lg:text-xs">
+          <CalendarCheck2
+            aria-hidden="true"
+            className="text-accent size-2.5 sm:size-3 lg:size-3.5"
+          />
           Confirmed appointment
         </span>
-        <span className="bg-accent/10 text-accent shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold">
+        <span className="bg-accent/10 text-accent shrink-0 rounded-full px-1.5 py-0.5 text-[7px] font-bold sm:px-2 sm:text-[8px] lg:text-[9px]">
           CONFIRMED
         </span>
       </div>
-      <div className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px]">
+      <div className="text-muted-foreground mt-1.5 flex flex-wrap gap-x-2 gap-y-1 text-[8px] sm:mt-2 sm:gap-x-2.5 sm:text-[9px] lg:mt-3 lg:gap-x-3 lg:gap-y-1.5 lg:text-[10px]">
         <span className="inline-flex items-center gap-1">
-          <FileText aria-hidden="true" className="size-3" />
+          <FileText aria-hidden="true" className="size-2.5 sm:size-3" />
           Prescriptions
         </span>
         <span className="inline-flex items-center gap-1">
-          <NotebookPen aria-hidden="true" className="size-3" />
+          <NotebookPen aria-hidden="true" className="size-2.5 sm:size-3" />
           Consultation notes
         </span>
       </div>
@@ -206,60 +219,45 @@ export function HowCareNestWorksSection() {
         <div className="bg-primary/5 absolute -bottom-32 -left-24 size-[360px] rounded-full blur-3xl" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      {/* mobile e py-8, tab sm:py-12, pc lg:py-20 */}
+      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-20">
         {/* Header */}
         <motion.div
           {...headerMotionProps}
-          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
+          className="flex flex-col gap-4 sm:gap-6"
         >
-          <div className="max-w-2xl">
-            <span className="border-border bg-card text-accent inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] uppercase shadow-xs">
-              <Route aria-hidden="true" className="size-3.5" />
+          <div className="mx-auto max-w-2xl text-center sm:mx-0 sm:text-left">
+            <span className="bg-card/80 text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold sm:bg-secondary sm:text-xs">
               The CareNest path
             </span>
             <h2
               id="how-carenest-works-heading"
-              className="font-heading text-primary mt-5 text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl"
+              className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
             >
-              How CareNest <span className="text-accent">works.</span>
+              How CareNest{" "}
+              <span className="from-primary to-accent bg-gradient-to-r bg-clip-text text-transparent">
+                works
+              </span>
             </h2>
-            <p className="text-muted-foreground mt-4 max-w-xl text-sm leading-7 sm:text-base sm:leading-8">
-              Four clear steps from finding the right specialist to keeping your
+            <p className="text-muted-foreground mt-1.5 text-xs leading-5 sm:mt-3 sm:text-base sm:leading-7">
+              Four clear steps from finding the right specialist to keeping your{" "}
+              <br className="hidden lg:block" />
               care records in one place.
             </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="border-border bg-card rounded-2xl border px-4 py-3 text-center shadow-xs">
-              <p className="font-heading text-primary text-2xl font-bold tabular-nums">
-                4
-              </p>
-              <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.18em] uppercase">
-                Steps
-              </p>
-            </div>
-            <div className="border-border bg-card rounded-2xl border px-4 py-3 text-center shadow-xs">
-              <p className="font-heading text-accent text-2xl font-bold tabular-nums">
-                ~2
-              </p>
-              <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.18em] uppercase">
-                Minutes
-              </p>
-            </div>
           </div>
         </motion.div>
 
         {/* Steps */}
-        <div className="relative mt-12 sm:mt-14">
+        <div className="relative mt-5 sm:mt-10 lg:mt-12">
           {/* Desktop connector line */}
           <span
             aria-hidden="true"
-            className="from-border via-accent/50 to-border absolute top-[3.25rem] right-8 left-8 hidden h-px bg-gradient-to-r lg:block"
+            className="from-border via-accent/50 to-border absolute top-[2.75rem] right-8 left-8 hidden h-px bg-gradient-to-r lg:block"
           />
 
           <ol
             aria-label="How CareNest works"
-            className="relative grid gap-5 sm:gap-6 lg:grid-cols-4 lg:gap-5"
+            className="relative grid gap-2.5 sm:gap-4 lg:grid-cols-4 lg:gap-4"
           >
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -282,56 +280,53 @@ export function HowCareNestWorksSection() {
                   {...stepMotionProps}
                   className="group relative min-w-0"
                 >
-                  <div className="border-border bg-card hover:border-accent/40 relative flex h-full flex-col overflow-hidden rounded-3xl border p-5 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:p-6">
+                  <div className="border-border bg-card hover:border-accent/40 relative flex h-full flex-col overflow-hidden rounded-xl border p-3 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg sm:rounded-2xl sm:p-4 lg:rounded-3xl lg:p-5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
                     {/* Top accent bar */}
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "absolute inset-x-0 top-0 h-1 bg-gradient-to-r",
+                        "absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r sm:h-1",
                         step.accentBar,
                       )}
                     />
 
-                    {/* Ghost numeral */}
-                    <span
-                      aria-hidden="true"
-                      className="font-heading text-primary/[0.05] pointer-events-none absolute -top-3 right-3 text-7xl leading-none font-bold select-none"
-                    ></span>
-
                     {/* Medallion */}
                     <span
                       className={cn(
-                        "relative z-10 flex size-12 items-center justify-center rounded-2xl shadow-md transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+                        "relative z-10 flex size-8 items-center justify-center rounded-lg shadow-md transition-transform duration-300 group-hover:scale-105 sm:size-10 sm:rounded-xl lg:size-11 lg:rounded-2xl motion-reduce:transition-none motion-reduce:group-hover:scale-100",
                         step.medallion,
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-5" />
+                      <Icon
+                        aria-hidden="true"
+                        className="size-3.5 sm:size-4.5 lg:size-5"
+                      />
                     </span>
 
-                    <p className="text-accent relative z-10 mt-4 text-[10px] font-semibold tracking-[0.22em] uppercase">
+                    <p className="text-accent relative z-10 mt-2 text-[8px] font-semibold tracking-[0.16em] uppercase sm:mt-3 sm:text-[9px] sm:tracking-[0.2em] lg:mt-3 lg:text-[10px] lg:tracking-[0.22em]">
                       Step 0{index + 1}
                     </p>
-                    <h3 className="font-heading text-primary relative z-10 mt-1.5 text-xl font-bold tracking-tight">
+                    <h3 className="font-heading text-primary relative z-10 mt-0.5 text-sm font-bold tracking-tight sm:mt-1 sm:text-base lg:mt-1.5 lg:text-lg">
                       {step.title}
                     </h3>
-                    <p className="text-muted-foreground relative z-10 mt-2 text-sm leading-6">
+                    <p className="text-muted-foreground relative z-10 mt-1 text-[11px] leading-4 sm:mt-1.5 sm:text-xs sm:leading-5 lg:mt-2 lg:text-sm lg:leading-6">
                       {step.description}
                     </p>
 
                     {/* Preview */}
-                    <div className="relative z-10 mt-5">
+                    <div className="relative z-10 mt-2 sm:mt-3 lg:mt-4">
                       <StepPreview preview={step.preview} />
                     </div>
 
                     {step.href ? (
                       <Link
                         href={step.href}
-                        className="group/link text-primary hover:text-accent focus-visible:outline-accent relative z-10 mt-4 inline-flex items-center gap-1.5 text-sm font-semibold underline decoration-accent decoration-2 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+                        className="group/link text-primary hover:text-accent focus-visible:outline-accent relative z-10 mt-2 inline-flex items-center gap-1 text-[11px] font-semibold underline decoration-accent decoration-2 underline-offset-4 transition-colors sm:mt-3 sm:gap-1.5 sm:text-xs lg:text-sm focus-visible:outline-2 focus-visible:outline-offset-4"
                       >
                         Find a doctor
                         <ArrowRight
                           aria-hidden="true"
-                          className="size-4 transition-transform duration-300 group-hover/link:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover/link:translate-x-0"
+                          className="size-3 transition-transform duration-300 group-hover/link:translate-x-1 sm:size-3.5 lg:size-4 motion-reduce:transition-none motion-reduce:group-hover/link:translate-x-0"
                         />
                       </Link>
                     ) : null}

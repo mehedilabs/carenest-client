@@ -220,7 +220,13 @@ export function CareNestAiCompanion() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [isOpen]);
 
-  if (isPending || !isEligible || pathname === "/ai-health-assistant") {
+  if (
+    isPending ||
+    !isEligible ||
+    pathname === "/ai-health-assistant" ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/")
+  ) {
     return null;
   }
 

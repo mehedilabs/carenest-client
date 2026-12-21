@@ -65,7 +65,7 @@ function SpecialistAvatar({
   const showImage = Boolean(imageSrc) && failedSrc !== imageSrc;
 
   return (
-    <div className="bg-card text-primary ring-card relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-bold shadow-md ring-4">
+    <div className="bg-card text-primary ring-card relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-sm font-bold shadow-md ring-2 sm:size-16 sm:rounded-2xl sm:text-lg sm:ring-4">
       {showImage ? (
         <Image
           src={imageSrc}
@@ -92,22 +92,22 @@ function SpecialistCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="border-border bg-card flex h-full flex-col overflow-hidden rounded-3xl border shadow-xs"
+      className="border-border bg-card flex h-full flex-col overflow-hidden rounded-2xl border shadow-xs sm:rounded-3xl"
     >
-      <div className="bg-muted/60 h-24 animate-pulse motion-reduce:animate-none" />
-      <div className="-mt-8 flex flex-1 flex-col justify-between p-5 pt-0">
+      <div className="bg-muted/60 h-14 animate-pulse motion-reduce:animate-none sm:h-24" />
+      <div className="-mt-6 flex flex-1 flex-col justify-between p-4 pt-0 sm:-mt-8 sm:p-5 sm:pt-0">
         <div>
-          <div className="bg-muted ring-card size-16 animate-pulse rounded-2xl ring-4 motion-reduce:animate-none" />
-          <div className="mt-4 space-y-2.5">
+          <div className="bg-muted ring-card size-12 animate-pulse rounded-xl ring-2 motion-reduce:animate-none sm:size-16 sm:rounded-2xl sm:ring-4" />
+          <div className="mt-2 space-y-2 sm:mt-4 sm:space-y-2.5">
             <div className="bg-muted h-4 w-3/4 animate-pulse rounded motion-reduce:animate-none" />
             <div className="bg-muted h-5 w-1/3 animate-pulse rounded-full motion-reduce:animate-none" />
             <div className="bg-muted h-3.5 w-full animate-pulse rounded motion-reduce:animate-none" />
             <div className="bg-muted h-3.5 w-2/3 animate-pulse rounded motion-reduce:animate-none" />
           </div>
         </div>
-        <div className="mt-5 space-y-3">
-          <div className="bg-muted h-12 w-full animate-pulse rounded-xl motion-reduce:animate-none" />
-          <div className="bg-muted h-10 w-full animate-pulse rounded-full motion-reduce:animate-none" />
+        <div className="mt-3 space-y-2 sm:mt-5 sm:space-y-3">
+          <div className="bg-muted h-9 w-full animate-pulse rounded-xl motion-reduce:animate-none sm:h-12" />
+          <div className="bg-muted h-9 w-full animate-pulse rounded-full motion-reduce:animate-none sm:h-10" />
         </div>
       </div>
     </div>
@@ -147,14 +147,10 @@ function FeaturedSpecialistCard({
   return (
     <motion.article
       {...cardMotionProps}
-      className="group border-border bg-card hover:border-accent/50 relative flex h-full flex-col overflow-hidden rounded-3xl border shadow-sm transition-[border-color,box-shadow] duration-300 hover:shadow-xl"
+      className="group border-border bg-card hover:border-accent/50 relative flex h-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-[border-color,box-shadow] duration-300 hover:shadow-xl sm:rounded-3xl"
     >
       {/* Banner */}
-      <div className="from-primary/15 via-accent/10 to-secondary relative h-24 overflow-hidden bg-gradient-to-br">
-        <div
-          aria-hidden="true"
-          className="text-primary/20 absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom,black,transparent)]"
-        />
+      <div className="from-primary/15 via-accent/10 to-secondary relative h-14 overflow-hidden bg-gradient-to-br sm:h-24">
         <div
           aria-hidden="true"
           className="bg-accent/25 absolute -top-10 -right-10 size-32 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-125"
@@ -162,33 +158,36 @@ function FeaturedSpecialistCard({
         {doctor.verified ? (
           <span
             title="Verified Specialist"
-            className="bg-card/90 text-primary absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-xs backdrop-blur"
+            className="bg-card/90 text-primary absolute top-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur sm:top-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-[11px]"
           >
-            <BadgeCheck aria-hidden="true" className="text-accent size-3.5" />
+            <BadgeCheck
+              aria-hidden="true"
+              className="text-accent size-3 sm:size-3.5"
+            />
             Verified
           </span>
         ) : null}
       </div>
 
       {/* Body */}
-      <div className="-mt-8 flex flex-1 flex-col justify-between px-5 pb-5">
+      <div className="-mt-6 flex flex-1 flex-col justify-between px-4 pb-4 sm:-mt-8 sm:px-5 sm:pb-5">
         <div>
           <SpecialistAvatar name={doctor.name} image={doctor.image} />
 
-          <div className="mt-4 min-w-0">
-            <h3 className="font-heading text-primary truncate text-lg font-bold">
+          <div className="mt-2 min-w-0 sm:mt-4">
+            <h3 className="font-heading text-primary truncate text-base font-bold sm:text-lg">
               {doctor.name}
             </h3>
-            <span className="bg-accent/10 text-accent mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
+            <span className="bg-accent/10 text-accent mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold sm:mt-1.5 sm:px-2.5 sm:text-xs">
               {doctor.department}
             </span>
 
-            <div className="mt-3 flex items-start gap-2 text-xs leading-5 sm:text-sm sm:leading-6">
+            <div className="mt-2 flex items-start gap-2 text-xs leading-5 sm:mt-3 sm:text-sm sm:leading-6">
               <Stethoscope
                 aria-hidden="true"
                 className="text-muted-foreground mt-1 size-3.5 shrink-0"
               />
-              <p className="text-muted-foreground line-clamp-2 min-w-0">
+              <p className="text-muted-foreground line-clamp-1 min-w-0 sm:line-clamp-2">
                 <span className="text-foreground font-medium">
                   Qualification:{" "}
                 </span>
@@ -196,15 +195,15 @@ function FeaturedSpecialistCard({
               </p>
             </div>
 
-            <div className="text-muted-foreground mt-1.5 flex items-start gap-2 text-xs sm:text-sm">
+            <div className="text-muted-foreground mt-1 flex items-start gap-2 text-xs sm:mt-1.5 sm:text-sm">
               <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
               <span className="sr-only">Location: </span>
               <span className="truncate">{doctor.city}</span>
             </div>
 
-            <div className="mt-3 text-xs sm:text-sm">
+            <div className="mt-2 text-xs sm:mt-3 sm:text-sm">
               {hasRating ? (
-                <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold">
+                <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold sm:px-3 sm:py-1">
                   <Star
                     aria-hidden="true"
                     className="size-3.5 fill-amber-400 text-amber-500"
@@ -226,12 +225,12 @@ function FeaturedSpecialistCard({
         </div>
 
         {/* Footer */}
-        <div className="mt-5 space-y-3">
-          <div className="border-border bg-secondary/50 flex items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-2.5">
+        <div className="mt-3 space-y-2 sm:mt-5 sm:space-y-3">
+          <div className="border-border bg-secondary/50 flex items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-1.5 sm:px-4 sm:py-2.5">
             <span className="text-muted-foreground text-xs font-medium">
               Consultation Fee
             </span>
-            <span className="font-heading text-primary text-base font-bold">
+            <span className="font-heading text-primary text-sm font-bold sm:text-base">
               {doctor.consultationFee.toLocaleString("en-US")} BDT
             </span>
           </div>
@@ -240,7 +239,7 @@ function FeaturedSpecialistCard({
             size="sm"
             onClick={() => onBook(doctor)}
             aria-label={`Book consultation with ${doctor.name}`}
-            className="h-10 w-full gap-1.5 rounded-full shadow-sm transition-shadow duration-300 group-hover:shadow-md"
+            className="h-9 w-full gap-1.5 rounded-full shadow-sm transition-shadow duration-300 group-hover:shadow-md sm:h-10"
           >
             <CalendarClock aria-hidden="true" className="size-4" />
             Book Consultation
@@ -351,31 +350,27 @@ export function FeaturedSpecialistsSection() {
         aria-hidden="true"
         className="bg-accent/10 pointer-events-none absolute -right-32 -bottom-32 size-96 rounded-full blur-3xl"
       />
-      <div
-        aria-hidden="true"
-        className="text-primary/10 pointer-events-none absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent_60%)]"
-      />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         <motion.div
           {...headerMotionProps}
-          className="mx-auto mb-12 flex max-w-3xl flex-col items-center text-center"
+          className="mx-auto mb-5 max-w-2xl text-center sm:mx-0 sm:mb-10 sm:text-left"
         >
-          <span className="bg-card/80 text-primary border-border inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs backdrop-blur">
-            <ShieldCheck aria-hidden="true" className="text-accent size-4" />
+          <span className="bg-card/80 text-primary border-border inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-xs backdrop-blur sm:text-xs">
             Top-Rated Verified Doctors
           </span>
           <h2
             id="featured-specialists-heading"
-            className="font-heading text-primary mt-4 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl"
+            className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
           >
             Featured{" "}
             <span className="from-primary to-accent bg-gradient-to-r bg-clip-text text-transparent">
               Medical Specialists
             </span>
           </h2>
-          <p className="text-muted-foreground mt-4 text-sm leading-7 sm:text-base sm:leading-8">
+          <p className="text-muted-foreground mt-1.5 text-xs leading-5 sm:mt-3 sm:text-base sm:leading-7">
             Discover some of CareNest&apos;s highest-rated, approved and
+            <br className="hidden lg:block" />
             verified specialists based on real patient reviews.
           </p>
         </motion.div>
@@ -384,7 +379,7 @@ export function FeaturedSpecialistsSection() {
           <div
             role="status"
             aria-label="Loading featured specialists"
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
           >
             {Array.from({ length: step }).map((_, index) => (
               <SpecialistCardSkeleton key={index} />
@@ -439,7 +434,7 @@ export function FeaturedSpecialistsSection() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {visibleDoctors.map((doctor, index) => (
                 <FeaturedSpecialistCard
                   key={doctor.id}
@@ -451,13 +446,13 @@ export function FeaturedSpecialistsSection() {
               ))}
             </div>
 
-            <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:mt-12 sm:flex-row sm:gap-3">
               {hasMore ? (
                 <Button
                   type="button"
                   size="lg"
                   onClick={() => setExtraSteps((count) => count + 1)}
-                  className="group h-12 w-full gap-2 rounded-full px-8 shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:w-auto"
+                  className="group h-10 w-full gap-2 rounded-full px-8 shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:h-12 sm:w-auto"
                 >
                   Show More Specialists
                   <ChevronDown
@@ -471,7 +466,7 @@ export function FeaturedSpecialistsSection() {
                 href="/doctors"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
-                  "group border-border bg-card text-primary hover:bg-secondary h-12 w-full gap-2 rounded-full px-8 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:w-auto",
+                  "group border-border bg-card text-primary hover:bg-secondary h-10 w-full gap-2 rounded-full px-8 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:h-12 sm:w-auto",
                 )}
               >
                 View All Specialists

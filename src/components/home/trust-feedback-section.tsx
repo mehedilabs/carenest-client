@@ -331,7 +331,10 @@ export function TrustFeedbackSection() {
               id="trust-feedback-heading"
               className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
             >
-              Voices from the CareNest community
+              Voices from the{" "}
+              <span className="from-primary to-accent bg-gradient-to-r bg-clip-text text-transparent">
+                CareNest community
+              </span>
             </h2>
             <p className="text-muted-foreground mt-1.5 text-xs leading-5 sm:mt-3 sm:text-base sm:leading-7">
               Discover why patients and healthcare professionals trust CareNest

@@ -14,14 +14,11 @@ import {
   Quote,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   Star,
-  Stethoscope,
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  listApprovedDoctors,
   listPublicWebsiteReviews,
   type PublicWebsiteReview,
 } from "@/lib/api-client";
@@ -100,9 +97,7 @@ function StarRow({
           aria-hidden="true"
           className={cn(
             sizeClass,
-            star <= rating
-              ? "fill-amber-400 text-amber-400"
-              : "text-white/25",
+            star <= rating ? "fill-amber-400 text-amber-400" : "text-white/25",
           )}
         />
       ))}
@@ -128,29 +123,29 @@ function TestimonialCard({
   // Variant 0: Overlapping Top-Center Avatar + Centered Headline & Stars
   if (variant === 0) {
     return (
-      <article className="relative flex flex-col justify-between pt-7">
-        <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-3xl px-6 pt-11 pb-6 text-center shadow-lg">
-          <div className="absolute -top-7 left-1/2 -translate-x-1/2">
+      <article className="relative flex flex-col justify-between pt-5 sm:pt-7">
+        <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-2xl px-4 pt-8 pb-4 sm:rounded-3xl sm:px-6 sm:pt-11 sm:pb-6 text-center shadow-lg">
+          <div className="absolute -top-5 left-1/2 sm:-top-7 -translate-x-1/2">
             <FeedbackAvatar
               name={review.reviewerName}
               image={review.reviewerImage}
-              className="ring-accent/80 size-15 ring-4"
+              className="ring-accent/80 size-11 ring-2 sm:size-15 sm:ring-4"
             />
           </div>
 
           <div>
-            <h3 className="font-heading text-lg font-bold tracking-tight text-white">
+            <h3 className="font-heading text-sm font-bold sm:text-lg tracking-tight text-white">
               {RATING_HEADLINES[review.rating] ?? "Verified Feedback"}
             </h3>
             <div className="mt-1.5 flex justify-center">
               <StarRow rating={review.rating} size="md" />
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-white/90">
+            <p className="mt-2 text-xs leading-5 sm:mt-4 sm:text-sm sm:leading-relaxed text-white/90">
               &ldquo;{review.message}&rdquo;
             </p>
           </div>
 
-          <div className="mt-6 border-t border-white/15 pt-4">
+          <div className="mt-3 border-t border-white/15 pt-3 sm:mt-6 sm:pt-4">
             <p className="truncate text-sm font-bold text-white">
               {review.reviewerName}
             </p>
@@ -166,8 +161,8 @@ function TestimonialCard({
   // Variant 1: Verified Ribbon + Speech-Bubble Mint Footer Pill
   if (variant === 1) {
     return (
-      <article className="relative flex flex-col justify-between pt-7">
-        <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-3xl p-6 shadow-lg">
+      <article className="relative flex flex-col justify-between pt-5 sm:pt-7">
+        <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-2xl p-4 shadow-lg sm:rounded-3xl sm:p-6">
           <span
             aria-hidden="true"
             className="bg-accent absolute -top-3 right-6 flex size-8 items-center justify-center rounded-b-xl text-white shadow-md"
@@ -182,19 +177,21 @@ function TestimonialCard({
                 {review.rating}.0 ★
               </span>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-white/90">
+            <p className="mt-2 text-xs leading-5 sm:mt-4 sm:text-sm sm:leading-relaxed text-white/90">
               &ldquo;{review.message}&rdquo;
             </p>
           </div>
 
-          <div className="bg-secondary text-primary mt-6 flex items-center gap-3 rounded-2xl p-3 shadow-sm">
+          <div className="bg-secondary text-primary mt-3 flex items-center gap-2.5 rounded-xl p-2 sm:mt-6 sm:gap-3 sm:rounded-2xl sm:p-3 shadow-sm">
             <FeedbackAvatar
               name={review.reviewerName}
               image={review.reviewerImage}
-              className="ring-primary/15 size-11 ring-2"
+              className="ring-primary/15 size-8 ring-2 sm:size-11"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{review.reviewerName}</p>
+              <p className="truncate text-sm font-bold">
+                {review.reviewerName}
+              </p>
               <p className="text-primary/75 text-xs font-medium">
                 {roleLabel} · {formattedDate}
               </p>
@@ -207,27 +204,27 @@ function TestimonialCard({
 
   // Variant 2: Oversized Mint Quotation Mark + Bottom Reviewer Strip
   return (
-    <article className="relative flex flex-col justify-between pt-7">
-      <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-3xl p-6 pt-8 shadow-lg">
+    <article className="relative flex flex-col justify-between pt-5 sm:pt-7">
+      <div className="bg-primary text-primary-foreground relative flex flex-1 flex-col justify-between rounded-2xl p-4 pt-6 shadow-lg sm:rounded-3xl sm:p-6 sm:pt-8">
         <span
           aria-hidden="true"
-          className="bg-secondary text-primary absolute -top-4 left-6 flex size-10 items-center justify-center rounded-2xl shadow-md"
+          className="bg-secondary text-primary absolute -top-4 left-6 flex size-8 items-center justify-center rounded-xl shadow-md sm:size-10 sm:rounded-2xl"
         >
-          <Quote className="size-5 fill-current" />
+          <Quote className="size-4 fill-current sm:size-5" />
         </span>
 
         <div>
-          <p className="text-sm leading-relaxed text-white/90">
+          <p className="text-xs leading-5 text-white/90 sm:text-sm sm:leading-relaxed">
             &ldquo;{review.message}&rdquo;
           </p>
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/15 pt-3 sm:mt-6 sm:gap-3 sm:pt-4">
           <div className="flex min-w-0 items-center gap-3">
             <FeedbackAvatar
               name={review.reviewerName}
               image={review.reviewerImage}
-              className="ring-accent/60 size-11 ring-2"
+              className="ring-accent/60 size-8 ring-2 sm:size-11"
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">
@@ -251,10 +248,6 @@ export function TrustFeedbackSection() {
     authClient.useSession();
 
   const [reviews, setReviews] = useState<PublicWebsiteReview[]>([]);
-  const [totalReviews, setTotalReviews] = useState<number | null>(null);
-  const [verifiedDoctorsCount, setVerifiedDoctorsCount] = useState<
-    number | null
-  >(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -272,25 +265,14 @@ export function TrustFeedbackSection() {
       setLoadError(null);
 
       try {
-        const [reviewsRes, doctorsRes] = await Promise.all([
-          listPublicWebsiteReviews({
-            page: 1,
-            limit: 12,
-            sortBy: "newest",
-            signal: controller.signal,
-          }),
-          listApprovedDoctors({
-            page: 1,
-            limit: 1,
-            signal: controller.signal,
-          }).catch(() => null),
-        ]);
+        const reviewsRes = await listPublicWebsiteReviews({
+          page: 1,
+          limit: 12,
+          sortBy: "newest",
+          signal: controller.signal,
+        });
 
         setReviews(reviewsRes.reviews);
-        setTotalReviews(reviewsRes.pagination.total);
-        if (doctorsRes) {
-          setVerifiedDoctorsCount(doctorsRes.pagination.total);
-        }
         setActiveIndex(0);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -309,12 +291,6 @@ export function TrustFeedbackSection() {
     void load();
     return () => controller.abort();
   }, [refreshTick]);
-
-  const averageRating = useMemo(() => {
-    if (reviews.length === 0) return null;
-    const sum = reviews.reduce((acc, item) => acc + item.rating, 0);
-    return Math.round((sum / reviews.length) * 10) / 10;
-  }, [reviews]);
 
   const visibleReviews = useMemo(() => {
     if (reviews.length <= 3) return reviews;
@@ -344,31 +320,31 @@ export function TrustFeedbackSection() {
       aria-labelledby="trust-feedback-heading"
       className="bg-muted/50 border-border relative overflow-hidden border-t"
     >
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         {/* Section Header + Write a Review CTA */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold">
-              <ShieldCheck aria-hidden="true" className="text-accent size-3.5" />
-              Trust Metrics &amp; Patient Feedback
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+          <div className="mx-auto max-w-2xl text-center sm:mx-0 sm:text-left">
+            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold sm:text-xs">
+              Trust Metrics & Patient Feedback
             </span>
             <h2
               id="trust-feedback-heading"
-              className="font-heading text-primary mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
+              className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
             >
               Voices from the CareNest community
             </h2>
-            <p className="text-muted-foreground mt-3 text-sm leading-7 sm:text-base">
-              Real platform reviews from patients and doctors, verified and
-              published after Admin moderation.
+            <p className="text-muted-foreground mt-1.5 text-xs leading-5 sm:mt-3 sm:text-base sm:leading-7">
+              Discover why patients and healthcare professionals trust CareNest
+              for finding the <br className="hidden lg:block" />
+              right specialists and accessing better healthcare.
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 justify-center sm:justify-start">
             {isSessionPending ? (
               <div className="bg-muted h-11 w-40 animate-pulse rounded-full" />
             ) : isAdmin ? (
-              <div className="border-border bg-card flex flex-col gap-1.5 rounded-2xl border p-3.5 text-xs shadow-xs sm:max-w-xs">
+              <div className="border-border bg-card flex flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-xs shadow-xs">
                 <p className="text-primary flex items-center gap-1.5 font-semibold">
                   <ShieldAlert
                     aria-hidden="true"
@@ -398,74 +374,8 @@ export function TrustFeedbackSection() {
           </div>
         </div>
 
-        {/* Genuine Database-Backed Trust Metrics */}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="border-border bg-card rounded-2xl border p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-muted-foreground text-xs font-medium">
-                Approved Platform Reviews
-              </p>
-              <MessageSquareQuote
-                aria-hidden="true"
-                className="text-accent size-4"
-              />
-            </div>
-            <p className="font-heading text-primary mt-2 text-2xl font-bold tabular-nums sm:text-3xl">
-              {isLoading && totalReviews === null
-                ? "—"
-                : String(totalReviews ?? 0)}
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Published after Admin review
-            </p>
-          </div>
-
-          <div className="border-border bg-card rounded-2xl border p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-muted-foreground text-xs font-medium">
-                Platform Rating
-              </p>
-              <Star
-                aria-hidden="true"
-                className="size-4 fill-amber-400 text-amber-500"
-              />
-            </div>
-            <p className="font-heading text-primary mt-2 text-2xl font-bold tabular-nums sm:text-3xl">
-              {isLoading
-                ? "—"
-                : averageRating !== null
-                  ? `${averageRating.toFixed(1)} / 5`
-                  : "No ratings yet"}
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {averageRating !== null
-                ? `Calculated from ${reviews.length} approved ${reviews.length === 1 ? "review" : "reviews"}`
-                : "Awaiting first approved review"}
-            </p>
-          </div>
-
-          <div className="border-border bg-card rounded-2xl border p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-muted-foreground text-xs font-medium">
-                Verified Specialists
-              </p>
-              <Stethoscope aria-hidden="true" className="text-accent size-4" />
-            </div>
-            <p className="font-heading text-primary mt-2 text-2xl font-bold tabular-nums sm:text-3xl">
-              {isLoading && verifiedDoctorsCount === null
-                ? "—"
-                : verifiedDoctorsCount !== null
-                  ? String(verifiedDoctorsCount)
-                  : "Verified"}
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Admin-approved doctors in CareNest directory
-            </p>
-          </div>
-        </div>
-
         {/* Reference-Inspired Testimonial Showcase Slider */}
-        <div className="mt-10">
+        <div className="mt-5 sm:mt-10">
           {isLoading ? (
             <div
               aria-label="Loading patient feedback"
@@ -474,7 +384,7 @@ export function TrustFeedbackSection() {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="bg-primary/15 h-60 animate-pulse rounded-3xl"
+                  className="bg-primary/15 h-36 sm:h-60 animate-pulse rounded-3xl"
                 />
               ))}
             </div>
@@ -535,7 +445,7 @@ export function TrustFeedbackSection() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.28 }}
                 className={cn(
-                  "grid grid-cols-1 gap-6",
+                  "grid grid-cols-1 gap-2 sm:gap-6",
                   visibleReviews.length === 2
                     ? "md:grid-cols-2"
                     : visibleReviews.length >= 3

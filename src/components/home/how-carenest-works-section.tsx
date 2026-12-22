@@ -204,14 +204,15 @@ export function HowCareNestWorksSection() {
     : {
         initial: { opacity: 0, y: 14 },
         whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, amount: 0.35 },
+        viewport: { once: true, amount: 0.1 },
         transition: { duration: 0.4, ease: "easeOut" as const },
       };
 
   return (
     <section
+      id="how-carenest-works"
       aria-labelledby="how-carenest-works-heading"
-      className="bg-background border-border relative overflow-hidden border-t"
+      className="bg-background border-border relative scroll-mt-16 overflow-hidden border-t"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="text-primary/[0.04] absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
@@ -232,7 +233,7 @@ export function HowCareNestWorksSection() {
             </span>
             <h2
               id="how-carenest-works-heading"
-              className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
+              className="font-heading text-primary mt-2 scroll-mt-20 text-xl font-bold tracking-tight sm:mt-3 sm:text-4xl"
             >
               How CareNest{" "}
               <span className="from-primary to-accent bg-gradient-to-r bg-clip-text text-transparent">
@@ -266,7 +267,7 @@ export function HowCareNestWorksSection() {
                 : {
                     initial: { opacity: 0, y: 20 },
                     whileInView: { opacity: 1, y: 0 },
-                    viewport: { once: true, amount: 0.15 },
+                    viewport: { once: true, amount: 0.05 },
                     transition: {
                       duration: 0.45,
                       ease: "easeOut" as const,

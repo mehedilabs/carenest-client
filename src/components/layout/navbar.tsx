@@ -71,6 +71,35 @@ const navLinks: readonly {
   },
 ] as const;
 
+/**
+ * Fallback map: navbar-এর hash id যদি DOM-এ না থাকে,
+ * তাহলে সমতুল্য বিকল্প id খোঁজা হবে।
+ */
+const HASH_ID_FALLBACKS: Record<string, string[]> = {
+  "browse-departments-heading": [
+    "browse-departments-heading",
+    "home-find-specialists-heading",
+    "home-find-specialists",
+  ],
+  "how-carenest-works-heading": [
+    "how-carenest-works-heading",
+    "how-carenest-works",
+  ],
+};
+
+function resolveHashTarget(id: string): HTMLElement | null {
+  const candidates = HASH_ID_FALLBACKS[id] ?? [id];
+
+  for (const candidate of candidates) {
+    const el = document.getElementById(candidate);
+    if (el) {
+      return el;
+    }
+  }
+
+  return null;
+}
+
 function UserAvatar({
   name,
   image,
@@ -144,12 +173,59 @@ export function Navbar() {
 
     setIsMenuOpen(false);
   }, []);
+
   const isActive = (href: string) =>
     href === "/"
       ? pathname === "/"
       : href.startsWith("/#")
         ? false
         : pathname === href || pathname.startsWith(`${href}/`);
+
+  /**
+   * Hash-based nav (e.g. "/#how-carenest-works-heading"):
+   * Next.js soft navigation doesn't perform native anchor scrolling,
+   * so we handle it manually with scrollIntoView + sticky-nav offset
+   * (the offset is handled via `scroll-mt-*` on the target section).
+   *
+   * Double requestAnimationFrame ensures Framer Motion's `whileInView`
+   * layout shift settles before we scroll, so the target lands correctly.
+   */
+  const handleHashNavigation = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!href.startsWith("/#")) {
+        return;
+      }
+
+      const id = href.slice(2);
+      const target = resolveHashTarget(id);
+
+      // If target isn't on the current page, let Next.js navigate normally.
+      if (!target) {
+        return;
+      }
+
+      event.preventDefault();
+      closeMenu();
+
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      window.history.replaceState(null, "", href);
+
+      // Wait two frames: first for any pending layout/paint,
+      // second for Framer Motion's whileInView entry animation to settle.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          target.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "start",
+          });
+        });
+      });
+    },
+    [closeMenu],
+  );
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -301,9 +377,10 @@ export function Navbar() {
             className="hidden items-center gap-1 lg:flex"
           >
             {navLinks.map((link) => {
-              const active = link.href ? isActive(link.href) : false;
+              const href = link.href;
+              const active = href ? isActive(href) : false;
 
-              if (!link.href) {
+              if (!href) {
                 return (
                   <span
                     key={link.id}
@@ -319,9 +396,12 @@ export function Navbar() {
               return (
                 <Link
                   key={link.id}
-                  href={link.href}
+                  href={href}
                   aria-current={active ? "page" : undefined}
-                  onClick={closeMenu}
+                  onClick={(event) => {
+                    closeMenu();
+                    handleHashNavigation(event, href);
+                  }}
                   className={cn(
                     "focus-visible:ring-ring/50 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3",
                     active
@@ -591,9 +671,10 @@ export function Navbar() {
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
             {navLinks.map((link) => {
-              const active = link.href ? isActive(link.href) : false;
+              const href = link.href;
+              const active = href ? isActive(href) : false;
 
-              if (!link.href) {
+              if (!href) {
                 return (
                   <span
                     key={link.id}
@@ -609,9 +690,12 @@ export function Navbar() {
               return (
                 <Link
                   key={link.id}
-                  href={link.href}
+                  href={href}
                   aria-current={active ? "page" : undefined}
-                  onClick={closeMenu}
+                  onClick={(event) => {
+                    closeMenu();
+                    handleHashNavigation(event, href);
+                  }}
                   className={cn(
                     "focus-visible:ring-ring/50 flex h-11 items-center rounded-lg px-3 text-base font-medium transition-colors outline-none focus-visible:ring-3",
                     active

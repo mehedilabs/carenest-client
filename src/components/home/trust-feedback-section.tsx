@@ -17,6 +17,7 @@ import {
   Star,
 } from "lucide-react";
 
+import { HomeReveal } from "@/components/home/home-reveal";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   listPublicWebsiteReviews,
@@ -322,7 +323,11 @@ export function TrustFeedbackSection() {
     >
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         {/* Section Header + Write a Review CTA */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+        <HomeReveal
+          direction="left"
+          amount={0.35}
+          className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6"
+        >
           <div className="mx-auto max-w-2xl text-center sm:mx-0 sm:text-left">
             <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold sm:text-xs">
               Trust Metrics & Patient Feedback
@@ -375,7 +380,7 @@ export function TrustFeedbackSection() {
               </Link>
             )}
           </div>
-        </div>
+        </HomeReveal>
 
         {/* Reference-Inspired Testimonial Showcase Slider */}
         <div className="mt-5 sm:mt-10">

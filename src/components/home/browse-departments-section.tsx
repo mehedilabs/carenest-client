@@ -384,13 +384,28 @@ export function BrowseDepartmentsSection() {
           {/* Compact list (below on mobile, left on desktop) */}
           <ul className="order-2 grid grid-cols-2 gap-2 sm:gap-3 lg:order-1 lg:col-span-8 lg:grid-rows-3">
             {departments.map((item, index) => (
-              <li key={item.name} className="min-w-0">
+              <motion.li
+                key={item.name}
+                initial={
+                  reduceMotion
+                    ? false
+                    : { opacity: 0, y: 16 }
+                }
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.45,
+                  delay: reduceMotion ? 0 : index * 0.07,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="min-w-0"
+              >
                 <CompactItem
                   department={item}
                   active={index === active}
                   onActivate={() => setActive(index)}
                 />
-              </li>
+              </motion.li>
             ))}
           </ul>
         </div>

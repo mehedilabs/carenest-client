@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -57,6 +58,7 @@ const fieldIconClass =
 
 export function HeroSection() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [selectedDoctor, setSelectedDoctor] = useState<{
     doctor: PublicDoctor;
     date: string | null;
@@ -97,7 +99,18 @@ export function HeroSection() {
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-5 px-4 py-8 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:py-16 xl:gap-14 xl:py-20">
         <div className="contents lg:block lg:min-w-0">
-          <div className="min-w-0 order-1 lg:order-none">
+          <motion.div
+            initial={
+              reduceMotion ? false : { opacity: 0, y: 18 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.65,
+              delay: reduceMotion ? 0 : 0.08,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="min-w-0 order-1 lg:order-none"
+          >
             <div className="mx-auto max-w-2xl text-center sm:mx-0 sm:text-left">
               <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold sm:text-xs">
                 Verified specialists · Reliable appointments
@@ -119,9 +132,20 @@ export function HeroSection() {
                 from available consultation slots.
               </p>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="min-w-0 order-3 lg:order-none">
+          <motion.div
+            initial={
+              reduceMotion ? false : { opacity: 0, y: 22 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.7,
+              delay: reduceMotion ? 0 : 0.22,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="min-w-0 order-3 lg:order-none"
+          >
             <form
               aria-label="Find a doctor"
               onSubmit={handleSearchSubmit}
@@ -289,16 +313,27 @@ export function HeroSection() {
                 className="mt-1 size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
               />
             </Link>
-          </div>
+          </motion.div>
         </div>
 
-        <div className="min-w-0 order-2 lg:order-none">
+        <motion.div
+          initial={
+            reduceMotion ? false : { opacity: 0, x: 28, scale: 0.985 }
+          }
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.78,
+            delay: reduceMotion ? 0 : 0.18,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="min-w-0 order-2 lg:order-none"
+        >
           <HeroDashboard
             onBook={(doctor, date) =>
               setSelectedDoctor({ doctor, date: date ?? null })
             }
           />
-        </div>
+        </motion.div>
       </div>
 
       {selectedDoctor ? (

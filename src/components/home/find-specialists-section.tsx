@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 
+import { HomeReveal } from "@/components/home/home-reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,11 @@ export function FindSpecialistsSection() {
           />
 
           {/* Centered intro */}
-          <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
+          <HomeReveal
+            direction="up"
+            amount={0.35}
+            className="relative mx-auto flex max-w-3xl flex-col items-center text-center"
+          >
             <span className="bg-card/80 text-primary border-border inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-semibold shadow-xs backdrop-blur sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-[11px]">
               Verified Specialist Directory
             </span>
@@ -90,26 +95,33 @@ export function FindSpecialistsSection() {
                 />
               </Link>
             </div>
-          </div>
+          </HomeReveal>
 
           {/* Connected highlights strip */}
           <ul className="border-border bg-card/90 relative mt-6 grid grid-cols-1 divide-y overflow-hidden rounded-xl border shadow-sm backdrop-blur sm:mt-10 sm:grid-cols-2 sm:divide-y-0 sm:rounded-2xl lg:mt-12 lg:grid-cols-4 lg:divide-x [&>li]:border-border sm:[&>li:nth-child(n+3)]:border-t lg:[&>li:nth-child(n+3)]:border-t-0 sm:[&>li:nth-child(even)]:border-l lg:[&>li:nth-child(even)]:border-l-0">
-            {highlights.map(({ title, description, icon: Icon }) => (
+            {highlights.map(({ title, description, icon: Icon }, index) => (
               <li
                 key={title}
                 className="group hover:bg-secondary/50 relative p-3.5 transition-colors duration-300 sm:p-5 lg:p-6"
               >
-                <div className="flex items-center justify-between">
-                  <span className="bg-secondary text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-8 items-center justify-center rounded-lg transition-colors duration-300 sm:size-10 sm:rounded-xl lg:size-11">
-                    <Icon aria-hidden="true" className="size-4 sm:size-5" />
-                  </span>
-                </div>
-                <h3 className="font-heading text-primary mt-2.5 text-sm font-bold sm:mt-4 sm:text-base">
-                  {title}
-                </h3>
-                <p className="text-muted-foreground mt-1 text-[11px] leading-4 sm:mt-1.5 sm:text-xs sm:leading-5 lg:text-sm lg:leading-6">
-                  {description}
-                </p>
+                <HomeReveal
+                  direction={index % 2 === 0 ? "left" : "right"}
+                  delay={index * 0.08}
+                  amount={0.15}
+                  className="h-full"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="bg-secondary text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-8 items-center justify-center rounded-lg transition-colors duration-300 sm:size-10 sm:rounded-xl lg:size-11">
+                      <Icon aria-hidden="true" className="size-4 sm:size-5" />
+                    </span>
+                  </div>
+                  <h3 className="font-heading text-primary mt-2.5 text-sm font-bold sm:mt-4 sm:text-base">
+                    {title}
+                  </h3>
+                  <p className="text-muted-foreground mt-1 text-[11px] leading-4 sm:mt-1.5 sm:text-xs sm:leading-5 lg:text-sm lg:leading-6">
+                    {description}
+                  </p>
+                </HomeReveal>
               </li>
             ))}
           </ul>

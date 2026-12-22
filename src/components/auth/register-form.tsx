@@ -442,7 +442,11 @@ export function RegisterForm() {
           // The cookie is already set; the next session request will refresh.
         }
 
-        router.push("/");
+        router.push(
+          result.accountType === "doctor"
+            ? "/dashboard/operator"
+            : "/dashboard/patient",
+        );
         router.refresh();
         return;
       }

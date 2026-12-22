@@ -284,6 +284,7 @@ export interface PublicDoctor {
   id: string;
   name: string;
   image: string | null;
+  bio?: string | null;
   department: string;
   specialtyTitle: string;
   clinicAffiliation: string;
@@ -360,6 +361,7 @@ export interface PublicDoctorSlot {
   endTime: string;
   consultationFee: number;
   mode: SlotMode;
+  isBooked: boolean;
 }
 
 export type AppointmentStatus =

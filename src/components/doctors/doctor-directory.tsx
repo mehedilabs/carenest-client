@@ -104,13 +104,7 @@ function resolveDoctorSort(
   return { sortBy, sortOrder, value: `${sortBy}:${sortOrder}` };
 }
 
-function DoctorAvatar({
-  name,
-  image,
-}: {
-  name: string;
-  image: string | null;
-}) {
+function DoctorAvatar({ name, image }: { name: string; image: string | null }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imageSrc = image?.trim() ?? "";
   const showImage = Boolean(imageSrc) && failedSrc !== imageSrc;
@@ -462,13 +456,7 @@ export function DoctorDirectory({
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [
-    minFeeInput,
-    maxFeeInput,
-    rawUrlMinFee,
-    rawUrlMaxFee,
-    updateQueryParams,
-  ]);
+  }, [minFeeInput, maxFeeInput, rawUrlMinFee, rawUrlMaxFee, updateQueryParams]);
 
   // Fetch doctors whenever URL query parameters or manual refresh change
   useEffect(() => {
@@ -478,11 +466,7 @@ export function DoctorDirectory({
       setIsLoading(true);
       setErrorMessage(null);
 
-      if (
-        urlMinFee !== null &&
-        urlMaxFee !== null &&
-        urlMinFee > urlMaxFee
-      ) {
+      if (urlMinFee !== null && urlMaxFee !== null && urlMinFee > urlMaxFee) {
         if (controller.signal.aborted) {
           return;
         }
@@ -589,10 +573,7 @@ export function DoctorDirectory({
   const parsedInputMaxFee = parseFeeInput(maxFeeInput);
   let feeInputError: string | null = null;
 
-  if (
-    Number.isNaN(parsedInputMinFee) ||
-    Number.isNaN(parsedInputMaxFee)
-  ) {
+  if (Number.isNaN(parsedInputMinFee) || Number.isNaN(parsedInputMaxFee)) {
     feeInputError = "Enter a valid fee amount (0 or greater).";
   } else if (
     parsedInputMinFee !== null &&
@@ -604,12 +585,12 @@ export function DoctorDirectory({
 
   const hasActiveFilters = Boolean(
     urlSearch ||
-      urlDepartment ||
-      urlCity ||
-      urlMinFee !== null ||
-      urlMaxFee !== null ||
-      urlSort.sortBy !== DEFAULT_SORT_BY ||
-      urlSort.sortOrder !== DEFAULT_SORT_ORDER,
+    urlDepartment ||
+    urlCity ||
+    urlMinFee !== null ||
+    urlMaxFee !== null ||
+    urlSort.sortBy !== DEFAULT_SORT_BY ||
+    urlSort.sortOrder !== DEFAULT_SORT_ORDER,
   );
 
   function handleClearFilters() {
@@ -632,30 +613,27 @@ export function DoctorDirectory({
     <section
       id={embedded ? "specialists" : undefined}
       aria-labelledby="doctors-directory-heading"
-      className={cn(
-        !embedded && "bg-muted/40 min-h-[calc(100vh-4rem)]",
-      )}
+      className={cn(!embedded && "bg-muted/40 min-h-[calc(100vh-4rem)]")}
     >
       <div
         className={cn(
-          "mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10",
+          "mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10",
           embedded && "max-w-none px-0 py-0",
         )}
       >
         {/* Header */}
-        <div className="border-border bg-card mb-6 flex flex-col gap-4 rounded-2xl border p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="border-border bg-card mb-4 flex flex-col gap-3 rounded-2xl border p-4 shadow-xs sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
           <div className="min-w-0">
-            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-              <ShieldCheck aria-hidden="true" className="text-accent size-3.5" />
+            <span className="bg-secondary text-primary inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold sm:px-3 sm:py-1 sm:text-xs">
               Verified Specialist Directory
             </span>
             <h1
               id="doctors-directory-heading"
-              className="font-heading text-primary mt-3 text-2xl font-bold tracking-tight sm:text-3xl"
+              className="font-heading text-primary mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-3xl"
             >
               Find Specialists
             </h1>
-            <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-6">
+            <p className="text-muted-foreground mt-1 max-w-2xl text-xs leading-5 sm:text-sm sm:leading-6">
               Browse CareNest-approved doctors whose credentials and medical
               licenses have been verified by our clinical administration team.
             </p>
@@ -689,12 +667,12 @@ export function DoctorDirectory({
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="border-border bg-card mb-6 space-y-3 rounded-2xl border p-4 shadow-xs sm:p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="sm:col-span-2 lg:col-span-5">
+        <div className="border-border bg-card mb-6 space-y-2 rounded-2xl border p-3 shadow-xs sm:space-y-3 sm:p-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-12">
+            <div className="col-span-2 sm:col-span-2 lg:col-span-5">
               <label
                 htmlFor="doctor-search"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 Search by name or specialty
               </label>
@@ -709,7 +687,7 @@ export function DoctorDirectory({
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                   placeholder="e.g. Dr. Rahman or Cardiologist"
-                  className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border pr-3 pl-9 text-sm outline-none focus-visible:ring-2"
+                  className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border pr-3 pl-9 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
                 />
               </div>
             </div>
@@ -717,7 +695,7 @@ export function DoctorDirectory({
             <div className="lg:col-span-3">
               <label
                 htmlFor="doctor-department"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 Department
               </label>
@@ -730,7 +708,7 @@ export function DoctorDirectory({
                     page: 1,
                   })
                 }
-                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border px-3 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
               >
                 <option value="">All departments</option>
                 {departmentOptions.map((dept) => (
@@ -744,7 +722,7 @@ export function DoctorDirectory({
             <div className="lg:col-span-3">
               <label
                 htmlFor="doctor-city"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 City
               </label>
@@ -757,7 +735,7 @@ export function DoctorDirectory({
                     page: 1,
                   })
                 }
-                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border px-3 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
               >
                 <option value="">All cities</option>
                 {cityOptions.map((city) => (
@@ -768,7 +746,7 @@ export function DoctorDirectory({
               </select>
             </div>
 
-            <div className="flex items-end sm:col-span-2 lg:col-span-1">
+            <div className="col-span-2 flex items-end sm:col-span-2 lg:col-span-1">
               <Button
                 type="button"
                 variant="outline"
@@ -779,7 +757,7 @@ export function DoctorDirectory({
                   !minFeeInput.trim() &&
                   !maxFeeInput.trim()
                 }
-                className="h-10 w-full gap-1 px-3"
+                className="h-9 w-full gap-1 px-3 sm:h-10"
                 title="Clear search and filters"
               >
                 <X aria-hidden="true" className="size-4" />
@@ -788,11 +766,11 @@ export function DoctorDirectory({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="lg:col-span-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-12">
+            <div className="sm:col-span-1 lg:col-span-3">
               <label
                 htmlFor="doctor-min-fee"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 Minimum fee (BDT)
               </label>
@@ -806,14 +784,14 @@ export function DoctorDirectory({
                 onChange={(event) => setMinFeeInput(event.target.value)}
                 placeholder="0"
                 aria-invalid={Number.isNaN(parsedInputMinFee)}
-                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border px-3 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
               />
             </div>
 
             <div className="lg:col-span-3">
               <label
                 htmlFor="doctor-max-fee"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 Maximum fee (BDT)
               </label>
@@ -827,14 +805,14 @@ export function DoctorDirectory({
                 onChange={(event) => setMaxFeeInput(event.target.value)}
                 placeholder="Any"
                 aria-invalid={Number.isNaN(parsedInputMaxFee)}
-                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+                className="border-input bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border px-3 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
               />
             </div>
 
             <div className="lg:col-span-3">
               <label
                 htmlFor="doctor-sort"
-                className="text-primary mb-1.5 block text-xs font-semibold"
+                className="text-primary mb-1 block text-[11px] font-semibold sm:mb-1.5 sm:text-xs"
               >
                 Sort by
               </label>
@@ -848,7 +826,7 @@ export function DoctorDirectory({
                   ];
                   updateQueryParams({ sortBy, sortOrder, page: 1 });
                 }}
-                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-10 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2"
+                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/20 h-9 w-full rounded-xl border px-3 text-xs outline-none focus-visible:ring-2 sm:h-10 sm:text-sm"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -858,16 +836,16 @@ export function DoctorDirectory({
               </select>
             </div>
 
-            <div className="flex items-end sm:col-span-2 lg:col-span-3">
+            <div className="col-span-2 flex items-end sm:col-span-2 lg:col-span-3">
               {feeInputError ? (
                 <p
                   role="alert"
-                  className="text-destructive pb-2 text-xs leading-5 font-medium"
+                  className="text-destructive pb-1 text-[11px] leading-4 font-medium sm:pb-2 sm:text-xs sm:leading-5"
                 >
                   {feeInputError}
                 </p>
               ) : (
-                <p className="text-muted-foreground pb-2 text-xs leading-5">
+                <p className="text-muted-foreground pb-1 text-[11px] leading-4 sm:pb-2 sm:text-xs sm:leading-5">
                   Leave a fee field empty for no limit.
                 </p>
               )}
@@ -972,7 +950,9 @@ export function DoctorDirectory({
                     size="sm"
                     disabled={pagination.page <= 1 || isLoading}
                     onClick={() =>
-                      updateQueryParams({ page: Math.max(1, pagination.page - 1) })
+                      updateQueryParams({
+                        page: Math.max(1, pagination.page - 1),
+                      })
                     }
                     className="gap-1"
                   >

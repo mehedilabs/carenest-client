@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertCircle,
   BadgeCheck,
-  CalendarCheck,
   CalendarClock,
   CheckCircle2,
   Clock,
@@ -191,12 +191,15 @@ export function DoctorBookingModal({
           setSlots(items);
           setSlotsError(null);
           setSelectedSlotId((prev) => {
-            if (prev && items.some((slot) => slot.id === prev)) {
+            if (
+              prev &&
+              items.some((slot) => slot.id === prev && !slot.isBooked)
+            ) {
               return prev;
             }
             if (initialDate) {
               const matchingSlot = items.find(
-                (slot) => slot.date === initialDate,
+                (slot) => slot.date === initialDate && !slot.isBooked,
               );
               if (matchingSlot) {
                 return matchingSlot.id;
@@ -362,6 +365,11 @@ export function DoctorBookingModal({
       return;
     }
 
+    if (selectedSlot.isBooked) {
+      setBookingError("This consultation slot has already been booked.");
+      return;
+    }
+
     if (!session?.user) {
       toast.error("Sign in required", {
         description: "Please log in as a patient to reserve a consultation slot.",
@@ -429,8 +437,8 @@ export function DoctorBookingModal({
       });
       setReservedAppointment(appointment);
       setRemainingSeconds(computeRemainingSeconds(appointment.expiresAt));
-      toast.success("Slot reserved for 5 minutes", {
-        description: "Complete payment before the hold expires.",
+      toast.success("Slot held for 5 minutes", {
+        description: "Proceed to payment when you are ready.",
       });
     } catch (error) {
       const message =
@@ -570,52 +578,19 @@ export function DoctorBookingModal({
         className="bg-primary/40 fixed inset-0 backdrop-blur-xs"
       />
 
-      <div className="border-border bg-card relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6">
+      <div className="border-border bg-card relative z-10 max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6">
         {/* Modal Header */}
         <div className="border-border flex items-start justify-between gap-3 border-b pb-4">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2
-                id="doctor-slots-modal-title"
-                className="font-heading text-primary truncate text-lg font-bold"
-              >
-                {doctor.name}
-              </h2>
-              {doctor.verified ? (
-                <span className="bg-secondary text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                  <BadgeCheck
-                    aria-hidden="true"
-                    className="text-accent size-3.5"
-                  />
-                  Verified
-                </span>
-              ) : null}
-            </div>
-            <p className="text-accent mt-0.5 text-xs font-semibold">
-              {doctor.department} · {doctor.clinicAffiliation}
+            <p className="text-accent text-xs font-semibold tracking-[0.14em] uppercase">
+              Doctor profile & consultation
             </p>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              {doctor.specialtyTitle}
-            </p>
-            <div className="mt-1 flex items-center gap-1.5 text-xs">
-              {doctor.reviewCount &&
-              doctor.reviewCount > 0 &&
-              doctor.averageRating != null ? (
-                <span className="text-primary inline-flex items-center gap-1 font-semibold">
-                  <Star
-                    aria-hidden="true"
-                    className="size-3.5 fill-amber-400 text-amber-500"
-                  />
-                  {doctor.averageRating.toFixed(1)} / 5 ({doctor.reviewCount}{" "}
-                  {doctor.reviewCount === 1 ? "review" : "reviews"})
-                </span>
-              ) : (
-                <span className="text-muted-foreground inline-flex items-center gap-1">
-                  <Star aria-hidden="true" className="size-3.5" />
-                  No reviews yet
-                </span>
-              )}
-            </div>
+            <h2
+              id="doctor-slots-modal-title"
+              className="font-heading text-primary mt-1 text-lg font-bold sm:text-xl"
+            >
+              Book a Consultation Slot
+            </h2>
           </div>
           <button
             type="button"
@@ -628,8 +603,123 @@ export function DoctorBookingModal({
           </button>
         </div>
 
-        {/* Step 2: Active 5-Minute Hold & Stripe Checkout */}
-        {reservedAppointment ? (
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+          <aside className="border-border bg-muted/20 h-fit rounded-2xl border p-3 sm:p-5 lg:sticky lg:top-0">
+            <div className="flex items-start gap-3.5">
+              <div className="bg-secondary text-primary border-border relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-base font-bold sm:size-16 sm:rounded-2xl sm:text-lg">
+                {doctor.image ? (
+                  <Image
+                    src={doctor.image}
+                    alt={doctor.name}
+                    width={128}
+                    height={128}
+                    unoptimized
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span aria-hidden="true">
+                    {doctor.name
+                      .replace(/^Dr\.?\s+/i, "")
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part.charAt(0).toUpperCase())
+                      .join("") || "DR"}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h3 className="font-heading text-primary text-sm font-bold sm:text-lg">
+                    {doctor.name}
+                  </h3>
+                  {doctor.verified ? (
+                    <span className="bg-secondary text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                      <BadgeCheck
+                        aria-hidden="true"
+                        className="text-accent size-3.5"
+                      />
+                      Verified
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-accent mt-0.5 text-[11px] font-semibold sm:text-xs">
+                  {doctor.department}
+                </p>
+                <p className="text-muted-foreground mt-1 text-[11px] leading-4 sm:text-xs sm:leading-5">
+                  {doctor.specialtyTitle}
+                </p>
+              </div>
+            </div>
+
+            <dl className="border-border mt-3 grid grid-cols-3 gap-2 border-t pt-3 text-[10px] sm:mt-4 sm:grid-cols-2 sm:gap-3 sm:pt-4 sm:text-xs">
+              <div>
+                <dt className="text-muted-foreground">Clinic</dt>
+                <dd className="text-primary mt-0.5 line-clamp-2 font-semibold">
+                  {doctor.clinicAffiliation}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Location</dt>
+                <dd className="text-primary mt-0.5 font-semibold">
+                  {doctor.city}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">Consultation Fee</dt>
+                <dd className="font-heading text-primary mt-0.5 text-xs font-bold sm:text-base">
+                  {doctor.consultationFee.toLocaleString("en-US")} BDT
+                </dd>
+              </div>
+            </dl>
+
+            <div className="border-border mt-3 border-t pt-3 sm:mt-4 sm:pt-4">
+              <h3 className="text-primary text-xs font-bold sm:text-sm">
+                Qualifications
+              </h3>
+              <p className="text-muted-foreground mt-1 line-clamp-2 text-[11px] leading-4 sm:line-clamp-none sm:text-xs sm:leading-5">
+                {doctor.specialtyTitle}
+              </p>
+            </div>
+
+            <div className="border-border mt-3 border-t pt-3 sm:mt-4 sm:pt-4">
+              <h3 className="text-primary text-xs font-bold sm:text-sm">Biography</h3>
+              <p className="text-muted-foreground mt-1 line-clamp-3 text-[11px] leading-4 sm:line-clamp-none sm:text-xs sm:leading-5">
+                {doctor.bio?.trim() ||
+                  "A detailed biography has not been added for this specialist yet."}
+              </p>
+            </div>
+
+            <div className="border-border mt-3 border-t pt-3 sm:mt-4 sm:pt-4">
+              <h3 className="text-primary text-xs font-bold sm:text-sm">
+                Patient Reviews
+              </h3>
+              {doctor.reviewCount &&
+              doctor.reviewCount > 0 &&
+              doctor.averageRating != null ? (
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-primary inline-flex items-center gap-1 text-sm font-bold sm:text-base">
+                    <Star
+                      aria-hidden="true"
+                      className="size-4 fill-amber-400 text-amber-500"
+                    />
+                    {doctor.averageRating.toFixed(1)}
+                  </span>
+                  <span className="text-muted-foreground text-[11px] sm:text-xs">
+                    from {doctor.reviewCount}{" "}
+                    {doctor.reviewCount === 1 ? "patient" : "patients"}
+                  </span>
+                </div>
+              ) : (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  No patient reviews yet.
+                </p>
+              )}
+            </div>
+          </aside>
+
+          <div className="border-border bg-card min-w-0 rounded-2xl border p-4 sm:p-5">
+            {/* Step 2: Active 5-Minute Hold & Stripe Checkout */}
+            {reservedAppointment ? (
           <div className="mt-5 space-y-4">
             <div
               className={cn(
@@ -670,7 +760,7 @@ export function DoctorBookingModal({
                         ? "Slot No Longer Available"
                         : isHoldExpired
                           ? "Reservation Expired"
-                          : "Payment Pending"}
+                          : "Slot Held — Payment Pending"}
                     </p>
                     <p className="text-muted-foreground mt-0.5 text-xs">
                       Appointment ID:{" "}
@@ -695,7 +785,7 @@ export function DoctorBookingModal({
                     ? "Booked by Another Patient"
                     : isHoldExpired
                       ? "Expired (00:00)"
-                      : `Hold expires in ${formatCountdown(remainingSeconds)}`}
+                      : `Held for ${formatCountdown(remainingSeconds)}`}
                 </div>
               </div>
 
@@ -725,7 +815,7 @@ export function DoctorBookingModal({
                       ? "Your reservation expired because payment was not completed in time. Another patient has now booked this slot, so you can no longer pay for this appointment. Please choose another available appointment slot."
                       : isHoldExpired
                         ? "Your payment was not completed within the 5-minute reservation period. Your reservation has expired, but this slot is still available. Another patient may book it at any time."
-                        : `Temporarily reserved until ${formatExpiryTime(reservedAppointment.expiresAt)}. Complete payment via Stripe Checkout to confirm your booking.`}
+                        : `Your slot is safely held until ${formatExpiryTime(reservedAppointment.expiresAt)}. Continue to payment when you are ready.`}
                   </dd>
                 </div>
               </dl>
@@ -819,7 +909,7 @@ export function DoctorBookingModal({
                     )}
                     {isCreatingCheckout
                       ? "Redirecting to Stripe..."
-                      : "Pay Now"}
+                      : "Proceed to Payment"}
                   </Button>
                 </>
               )}
@@ -830,7 +920,7 @@ export function DoctorBookingModal({
           <div className="mt-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-primary text-sm font-semibold">
-                Available Consultation Slots
+                Book Consultation Slot
               </p>
               <Button
                 type="button"
@@ -907,20 +997,27 @@ export function DoctorBookingModal({
               >
                 {slots.map((slot) => {
                   const selected = selectedSlotId === slot.id;
+                  const isBooked = slot.isBooked;
                   return (
                     <button
                       key={slot.id}
                       type="button"
                       role="radio"
                       aria-checked={selected}
-                      disabled={isBooking}
+                      aria-disabled={isBooked}
+                      disabled={isBooking || isBooked}
                       onClick={() => {
+                        if (isBooked) {
+                          return;
+                        }
                         setSelectedSlotId(slot.id);
                         setBookingError(null);
                       }}
                       className={cn(
                         "flex w-full flex-col gap-2 rounded-xl border p-3.5 text-left transition-colors sm:flex-row sm:items-center sm:justify-between",
-                        selected
+                        isBooked
+                          ? "cursor-not-allowed border-border bg-muted/60 opacity-75"
+                          : selected
                           ? "border-primary bg-secondary/70 ring-ring/30 ring-2"
                           : "border-border bg-background hover:border-accent/50 hover:bg-muted/40",
                       )}
@@ -943,6 +1040,27 @@ export function DoctorBookingModal({
                               />
                             )}
                             {slot.mode === "ONLINE" ? "Online" : "In-Person"}
+                          </span>
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                              isBooked
+                                ? "bg-muted text-muted-foreground"
+                                : "bg-emerald-50 text-emerald-700",
+                            )}
+                          >
+                            {isBooked ? (
+                              <XCircle
+                                aria-hidden="true"
+                                className="size-3"
+                              />
+                            ) : (
+                              <CheckCircle2
+                                aria-hidden="true"
+                                className="size-3"
+                              />
+                            )}
+                            {isBooked ? "Booked" : "Available"}
                           </span>
                         </div>
                         <p className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
@@ -1371,13 +1489,17 @@ export function DoctorBookingModal({
                     className="size-4 animate-spin motion-reduce:animate-none"
                   />
                 ) : (
-                  <CalendarCheck aria-hidden="true" className="size-4" />
+                  <CreditCard aria-hidden="true" className="size-4" />
                 )}
-                {isBooking ? "Reserving Slot..." : "Reserve Slot (5-Min Hold)"}
+                {isBooking
+                  ? "Confirming & Opening Stripe..."
+                  : "Confirm & Pay"}
               </Button>
             </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );

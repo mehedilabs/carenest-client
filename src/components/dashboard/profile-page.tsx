@@ -32,6 +32,12 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Administrator",
 };
 
+const CARD_CLASS =
+  "border-border bg-card rounded-2xl border p-4 shadow-xs sm:rounded-3xl sm:p-8";
+
+const CONTROL_CLASS =
+  "border-border bg-background text-foreground placeholder:text-muted-foreground w-full rounded-lg border px-3 text-sm sm:rounded-xl sm:px-4 outline-none transition focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent/15 sm:text-sm";
+
 interface ProfileFormState {
   name: string;
   phone: string;
@@ -54,8 +60,7 @@ function profileToForm(profile: Profile): ProfileFormState {
     department: profile.professional?.department ?? "",
     specialtyTitle: profile.professional?.specialtyTitle ?? "",
     bmdcLicenseNumber: profile.professional?.bmdcLicenseNumber ?? "",
-    consultationFee:
-      profile.professional?.consultationFee?.toString() ?? "",
+    consultationFee: profile.professional?.consultationFee?.toString() ?? "",
     clinicAffiliation: profile.professional?.clinicAffiliation ?? "",
     city: profile.professional?.city ?? "",
   };
@@ -81,8 +86,8 @@ function Field({
   hint?: string;
 }) {
   return (
-    <label className="block">
-      <span className="text-primary mb-1.5 block text-sm font-semibold">
+    <label className="block min-w-0">
+      <span className="text-foreground mb-1.5 block text-xs font-medium sm:mb-2 sm:text-sm">
         {label}
       </span>
       <input
@@ -94,9 +99,9 @@ function Field({
         readOnly={readOnly}
         aria-readonly={readOnly || undefined}
         className={cn(
-          "border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40 h-10 w-full rounded-xl border px-3 text-sm outline-none transition-shadow focus-visible:ring-3",
-          readOnly &&
-            "bg-muted text-muted-foreground cursor-not-allowed select-text",
+          CONTROL_CLASS,
+          "h-10 sm:h-12",
+          readOnly && "bg-muted text-muted-foreground cursor-not-allowed",
         )}
       />
       {hint ? (
@@ -149,9 +154,7 @@ export function ProfilePage({ role }: { role: UserRole }) {
   }, []);
 
   function updateField(name: keyof ProfileFormState, value: string) {
-    setForm((current) =>
-      current ? { ...current, [name]: value } : current,
-    );
+    setForm((current) => (current ? { ...current, [name]: value } : current));
     setSaveError(null);
     setSuccessMessage(null);
   }
@@ -239,10 +242,10 @@ export function ProfilePage({ role }: { role: UserRole }) {
 
   if (isLoading) {
     return (
-      <div className="border-border bg-background flex min-h-64 items-center justify-center rounded-2xl border">
+      <div className="border-border bg-card flex min-h-80 items-center justify-center rounded-3xl border">
         <LoaderCircle
           aria-hidden="true"
-          className="text-primary size-6 animate-spin motion-reduce:animate-none"
+          className="size-7 animate-spin text-accent motion-reduce:animate-none"
         />
         <span className="sr-only">Loading profile</span>
       </div>
@@ -267,63 +270,104 @@ export function ProfilePage({ role }: { role: UserRole }) {
   const showAvatar = avatarSrc && failedImage !== avatarSrc;
 
   return (
-    <div className="space-y-6">
-      <section className="dash-hero-soft border-border rounded-2xl border p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="bg-secondary text-primary relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl">
-            {showAvatar ? (
-              <Image
-                src={avatarSrc}
-                alt={`${form.name || ROLE_LABELS[role]} profile`}
-                width={192}
-                height={192}
-                unoptimized
-                onError={() => setFailedImage(avatarSrc)}
-                className="size-full object-cover"
+    <div className="mx-auto grid w-full max-w-6xl items-start gap-4 sm:gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+      {/* Profile summary: top on mobile/tablet, side column on PC */}
+      <aside className="border-border bg-card overflow-hidden rounded-3xl border shadow-xs xl:sticky xl:top-6">
+        <div className="h-20 sm:h-28 bg-primary" />
+        <div className="flex flex-col items-center px-4 pb-4 sm:pb-6 text-center sm:flex-row sm:items-end sm:gap-6 sm:px-8 sm:text-left xl:flex-col xl:items-center xl:gap-0 xl:px-6 xl:text-center">
+          <div className="relative -mt-12 shrink-0 sm:-mt-16">
+            <div className="border-card bg-secondary text-primary flex size-24 sm:size-32 items-center justify-center overflow-hidden rounded-full border-4">
+              {showAvatar ? (
+                <Image
+                  src={avatarSrc}
+                  alt={`${form.name || ROLE_LABELS[role]} profile`}
+                  width={256}
+                  height={256}
+                  unoptimized
+                  onError={() => setFailedImage(avatarSrc)}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <UserRound aria-hidden="true" className="size-12" />
+              )}
+            </div>
+            <label className="border-card absolute bottom-1 right-1 flex size-8 sm:size-10 cursor-pointer items-center justify-center rounded-full border-2 bg-accent text-primary-foreground transition-colors focus-within:ring-4 focus-within:ring-accent/30 hover:bg-primary">
+              {isUploading ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+              ) : (
+                <Camera aria-hidden="true" className="size-4" />
+              )}
+              <span className="sr-only">
+                {isUploading ? "Uploading..." : "Upload new avatar"}
+              </span>
+              <input
+                type="file"
+                accept={PROFILE_IMAGE_ACCEPT}
+                disabled={isUploading}
+                onChange={(event) =>
+                  void handleAvatarUpload(event.target.files?.[0] ?? null)
+                }
+                className="sr-only"
               />
-            ) : (
-              <UserRound aria-hidden="true" className="size-10" />
-            )}
+            </label>
           </div>
-          <div className="min-w-0">
-            <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-              {ROLE_LABELS[role]} profile
-            </p>
-            <h1 className="font-heading text-primary mt-1 text-2xl font-semibold sm:text-3xl">
+
+          <div className="mt-3 w-full min-w-0 sm:mt-4">
+            <h1 className="font-heading text-foreground break-words text-lg font-semibold tracking-tight sm:text-2xl">
               {form.name || "Your profile"}
             </h1>
-            <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-              Keep your personal and professional information current. Email
-              address is managed by your CareNest account and cannot be changed
-              here.
+            <p className="text-muted-foreground mt-1 break-all text-xs sm:text-sm">
+              {profile.email}
             </p>
+            <div className="mt-3 flex flex-wrap sm:mt-4 justify-center gap-2 sm:justify-start xl:justify-center">
+              <span className="bg-secondary text-primary rounded-full px-3 py-1 text-xs font-semibold">
+                {ROLE_LABELS[profile.role]}
+              </span>
+              {profile.role === "OPERATOR" ? (
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold",
+                    profile.operatorVerified
+                      ? "bg-secondary text-primary"
+                      : "bg-amber-50 text-amber-800",
+                  )}
+                >
+                  {profile.operatorVerified
+                    ? "Verified Doctor"
+                    : "Pending Approval"}
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
-      </section>
+        <p className="border-border text-muted-foreground flex items-start gap-2 border-t px-4 py-3 text-[11px] sm:py-4 sm:text-xs leading-5 sm:px-8 xl:px-6">
+          <ShieldCheck
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-accent"
+          />
+          Email, role and verification status are protected by CareNest.
+        </p>
+      </aside>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="border-border bg-background rounded-2xl border p-5 shadow-xs sm:p-6">
-          <div className="mb-5 flex items-center gap-2">
-            <UserRound aria-hidden="true" className="text-accent size-5" />
-            <h2 className="font-heading text-primary text-lg font-semibold">
-              Personal information
-            </h2>
-          </div>
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-4 sm:space-y-6">
+        <section className={CARD_CLASS}>
+          <h2 className="font-heading text-foreground text-base font-semibold sm:text-xl">
+            Personal information
+          </h2>
+          <p className="text-muted-foreground mb-4 mt-1 text-xs sm:mb-6 sm:text-sm">
+            Keep your basic details up to date.
+          </p>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
             <Field
               label="Full Name"
               name="name"
               value={form.name}
               onChange={(value) => updateField("name", value)}
               placeholder="Your full name"
-            />
-            <Field
-              label="Email address"
-              name="email"
-              value={profile.email}
-              readOnly
-              hint="Read-only — managed by your CareNest account."
             />
             <Field
               label="Phone Number"
@@ -333,58 +377,45 @@ export function ProfilePage({ role }: { role: UserRole }) {
               placeholder="+880..."
               type="tel"
             />
-            <div>
-              <span className="text-primary mb-1.5 block text-sm font-semibold">
-                Profile Avatar
-              </span>
-              <label className="border-border hover:bg-secondary/50 flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors">
-                {isUploading ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="size-4 animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <Camera aria-hidden="true" className="size-4" />
-                )}
-                {isUploading ? "Uploading..." : "Upload new avatar"}
-                <input
-                  type="file"
-                  accept={PROFILE_IMAGE_ACCEPT}
-                  disabled={isUploading}
-                  onChange={(event) =>
-                    void handleAvatarUpload(event.target.files?.[0] ?? null)
-                  }
-                  className="sr-only"
-                />
-              </label>
+            <div className="md:col-span-2">
+              <Field
+                label="Email address"
+                name="email"
+                value={profile.email}
+                readOnly
+                hint="Read-only — managed by your CareNest account."
+              />
             </div>
-            <label className="block sm:col-span-2">
-              <span className="text-primary mb-1.5 block text-sm font-semibold">
+            <label className="block md:col-span-2">
+              <span className="text-foreground mb-1.5 block text-xs font-medium sm:mb-2 sm:text-sm">
                 Bio
               </span>
               <textarea
                 name="bio"
                 value={form.bio}
                 onChange={(event) => updateField("bio", event.target.value)}
-                placeholder="Tell patients a little about yourself..."
-                rows={4}
+                placeholder="Tell us a little about yourself..."
+                rows={3}
                 maxLength={1000}
-                className="border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring/40 w-full resize-y rounded-xl border px-3 py-2 text-sm outline-none transition-shadow focus-visible:ring-3"
+                className={cn(CONTROL_CLASS, "resize-y py-3")}
               />
+              <span className="text-muted-foreground mt-1.5 block text-right text-xs">
+                {form.bio.length}/1000
+              </span>
             </label>
           </div>
         </section>
 
         {role === "OPERATOR" ? (
-          <section className="border-border bg-background rounded-2xl border p-5 shadow-xs sm:p-6">
-            <div className="mb-5 flex items-center gap-2">
-              <ShieldCheck aria-hidden="true" className="text-accent size-5" />
-              <h2 className="font-heading text-primary text-lg font-semibold">
-                Professional information
-              </h2>
-            </div>
+          <section className={CARD_CLASS}>
+            <h2 className="font-heading text-foreground text-base font-semibold sm:text-xl">
+              Professional information
+            </h2>
+            <p className="text-muted-foreground mb-4 mt-1 text-xs sm:mb-6 sm:text-sm">
+              Your practice details as a doctor.
+            </p>
             {profile.professional ? (
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
                 <Field
                   label="Department"
                   name="department"
@@ -401,9 +432,7 @@ export function ProfilePage({ role }: { role: UserRole }) {
                   label="BMDC License Number"
                   name="bmdcLicenseNumber"
                   value={form.bmdcLicenseNumber}
-                  onChange={(value) =>
-                    updateField("bmdcLicenseNumber", value)
-                  }
+                  onChange={(value) => updateField("bmdcLicenseNumber", value)}
                 />
                 <Field
                   label="Consultation Fee (BDT)"
@@ -416,9 +445,7 @@ export function ProfilePage({ role }: { role: UserRole }) {
                   label="Clinic Affiliation"
                   name="clinicAffiliation"
                   value={form.clinicAffiliation}
-                  onChange={(value) =>
-                    updateField("clinicAffiliation", value)
-                  }
+                  onChange={(value) => updateField("clinicAffiliation", value)}
                 />
                 <Field
                   label="City"
@@ -435,37 +462,6 @@ export function ProfilePage({ role }: { role: UserRole }) {
           </section>
         ) : null}
 
-        <section className="border-border bg-background rounded-2xl border p-5 shadow-xs sm:p-6">
-          <div className="flex items-center gap-2">
-            <ShieldCheck aria-hidden="true" className="text-accent size-5" />
-            <div>
-              <p className="text-primary text-sm font-semibold">
-                Account status
-              </p>
-              <p className="text-muted-foreground mt-1 text-xs">
-                Role and verification status are protected by CareNest.
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="bg-secondary text-primary rounded-full px-3 py-1 text-xs font-semibold">
-              {ROLE_LABELS[profile.role]}
-            </span>
-            {profile.role === "OPERATOR" ? (
-              <span
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-semibold",
-                  profile.operatorVerified
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-800",
-                )}
-              >
-                {profile.operatorVerified ? "Verified Doctor" : "Pending Approval"}
-              </span>
-            ) : null}
-          </div>
-        </section>
-
         {saveError ? (
           <div
             role="alert"
@@ -478,7 +474,7 @@ export function ProfilePage({ role }: { role: UserRole }) {
         {successMessage ? (
           <div
             role="status"
-            className="border-emerald-200 bg-emerald-50 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm text-emerald-800"
+            className="flex items-center gap-2 rounded-xl border border-accent/30 bg-secondary px-4 py-3 text-sm text-primary"
           >
             <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
             {successMessage}
@@ -486,7 +482,11 @@ export function ProfilePage({ role }: { role: UserRole }) {
         ) : null}
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={isSaving || isUploading}>
+          <Button
+            type="submit"
+            disabled={isSaving || isUploading}
+            className="h-10 w-full rounded-full text-sm sm:h-12 bg-primary px-8 text-primary-foreground hover:bg-primary/90 sm:w-auto"
+          >
             {isSaving ? (
               <LoaderCircle
                 aria-hidden="true"

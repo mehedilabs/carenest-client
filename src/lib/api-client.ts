@@ -292,6 +292,7 @@ export interface PublicDoctor {
   verified: boolean;
   averageRating?: number | null;
   reviewCount?: number;
+  createdAt?: string | null;
 }
 
 export interface DoctorsPaginationMeta {
@@ -914,9 +915,11 @@ export async function deleteDoctorSlot(
 
 export async function listDoctorAvailableSlots(
   doctorId: string,
+  signal?: AbortSignal,
 ): Promise<PublicDoctorSlot[]> {
   const data = await fetchPublicApi<{ slots: PublicDoctorSlot[] }>(
     `/doctors/${encodeURIComponent(doctorId)}/slots`,
+    signal ? { signal } : {},
   );
   return data.slots;
 }

@@ -114,9 +114,11 @@ function isSafeHttpUrl(url: string): boolean {
 
 export function DoctorBookingModal({
   doctor,
+  initialDate = null,
   onClose,
 }: {
   doctor: PublicDoctor;
+  initialDate?: string | null;
   onClose: () => void;
 }) {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -188,9 +190,20 @@ export function DoctorBookingModal({
         if (!cancelled) {
           setSlots(items);
           setSlotsError(null);
-          setSelectedSlotId((prev) =>
-            prev && items.some((s) => s.id === prev) ? prev : null,
-          );
+          setSelectedSlotId((prev) => {
+            if (prev && items.some((slot) => slot.id === prev)) {
+              return prev;
+            }
+            if (initialDate) {
+              const matchingSlot = items.find(
+                (slot) => slot.date === initialDate,
+              );
+              if (matchingSlot) {
+                return matchingSlot.id;
+              }
+            }
+            return null;
+          });
 
           if (isAuthenticatedPatient) {
             const doctorAppointments = myAppointments.filter(
@@ -236,7 +249,13 @@ export function DoctorBookingModal({
     return () => {
       cancelled = true;
     };
-  }, [doctor.id, isAuthenticatedPatient, isSessionPending, slotsRefreshTick]);
+  }, [
+    doctor.id,
+    initialDate,
+    isAuthenticatedPatient,
+    isSessionPending,
+    slotsRefreshTick,
+  ]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

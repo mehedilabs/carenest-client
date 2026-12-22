@@ -57,7 +57,7 @@ const navLinks: readonly {
   {
     id: "clinics-and-departments",
     label: "Clinics & Departments",
-    href: "/#browse-departments-heading",
+    href: "/clinics",
   },
   {
     id: "how-it-works",
@@ -76,11 +76,6 @@ const navLinks: readonly {
  * তাহলে সমতুল্য বিকল্প id খোঁজা হবে।
  */
 const HASH_ID_FALLBACKS: Record<string, string[]> = {
-  "browse-departments-heading": [
-    "browse-departments-heading",
-    "home-find-specialists-heading",
-    "home-find-specialists",
-  ],
   "how-carenest-works-heading": [
     "how-carenest-works-heading",
     "how-carenest-works",

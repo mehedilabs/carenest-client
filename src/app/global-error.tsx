@@ -2,22 +2,16 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Inter } from "next/font/google";
 import { House, RefreshCw } from "lucide-react";
 
 import { ErrorScene } from "@/components/errors/error-scene";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { inter } from "./fonts";
 import "./globals.css";
 
 // This boundary replaces the root layout, so it loads the CareNest font and
 // global design tokens itself instead of relying on the root layout's setup.
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export default function GlobalError({
   error,
   reset,

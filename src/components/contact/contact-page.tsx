@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { ContactForm } from "@/components/contact/contact-form";
+import { ContactMap } from "@/components/contact/contact-map";
 
 export function ContactPage() {
   return (
@@ -105,23 +106,11 @@ export function ContactPage() {
                 CareNest location
               </h2>
               <p className="text-muted-foreground mt-2 text-sm leading-6">
-                No verified CareNest office or clinic location is available in
-                the project. An interactive map will be added only when a
-                confirmed address and coordinates are provided.
+                This public medical location is shown as a reference point. It
+                is not CareNest&apos;s actual office or clinic.
               </p>
-              <div className="bg-muted/70 mt-5 flex min-h-44 items-center justify-center rounded-2xl border border-dashed border-border p-5 text-center">
-                <div>
-                  <MapPin
-                    aria-hidden="true"
-                    className="text-primary mx-auto size-6"
-                  />
-                  <p className="text-primary mt-3 text-sm font-semibold">
-                    Location information coming soon
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    Verified address and map details are required.
-                  </p>
-                </div>
+              <div className="mt-5">
+                <ContactMap />
               </div>
             </article>
 

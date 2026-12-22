@@ -15,12 +15,60 @@ const mongoDbName = getRequiredEnv("MONGODB_DB_NAME");
 
 const globalForMongo = globalThis as typeof globalThis & {
   carenestMongoClient?: MongoClient;
+  carenestMongoInitPromise?: Promise<MongoClient>;
 };
 
-export const mongoClient =
-  globalForMongo.carenestMongoClient ??
-  new MongoClient(mongoUri, { appName: "carenest-client" });
+function createMongoClient(): MongoClient {
+  return new MongoClient(mongoUri, { appName: "carenest-client" });
+}
 
-globalForMongo.carenestMongoClient = mongoClient;
+function isClosedTopologyError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
 
+  return (
+    error.name === "MongoTopologyClosedError" ||
+    error.name === "MongoClientClosedError" ||
+    error.name === "MongoNotConnectedError"
+  );
+}
+
+async function resolveMongoClient(): Promise<MongoClient> {
+  const cachedClient = globalForMongo.carenestMongoClient;
+  if (!cachedClient) {
+    return createMongoClient();
+  }
+
+  try {
+    await cachedClient.db(mongoDbName).command({ ping: 1 });
+    return cachedClient;
+  } catch (error) {
+    if (isClosedTopologyError(error)) {
+      return createMongoClient();
+    }
+
+    return cachedClient;
+  }
+}
+
+export async function getMongoClient(): Promise<MongoClient> {
+  const pendingInitialization =
+    globalForMongo.carenestMongoInitPromise ??
+    resolveMongoClient();
+
+  globalForMongo.carenestMongoInitPromise = pendingInitialization;
+
+  try {
+    const client = await pendingInitialization;
+    globalForMongo.carenestMongoClient = client;
+    return client;
+  } finally {
+    if (globalForMongo.carenestMongoInitPromise === pendingInitialization) {
+      delete globalForMongo.carenestMongoInitPromise;
+    }
+  }
+}
+
+export const mongoClient = await getMongoClient();
 export const mongoDb: Db = mongoClient.db(mongoDbName);

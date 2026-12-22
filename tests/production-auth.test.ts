@@ -80,6 +80,7 @@ let auth: {
 let NextRequest: typeof import("next/server").NextRequest;
 let mongoClient: typeof import("../src/lib/mongodb").mongoClient;
 let mongoDb: typeof import("../src/lib/mongodb").mongoDb;
+let getMongoClient: typeof import("../src/lib/mongodb").getMongoClient;
 let proxy: typeof import("../src/proxy").proxy;
 let getApiBaseUrl: typeof import("../src/lib/api-client").getApiBaseUrl;
 let getServerSession: typeof import("../src/lib/server-auth").getServerSession;
@@ -87,7 +88,8 @@ let getServerSession: typeof import("../src/lib/server-auth").getServerSession;
 before(async () => {
   ({ NextRequest } = await import("next/server"));
   ({ auth } = await import(authModuleUrl));
-  ({ mongoClient, mongoDb } = await import("../src/lib/mongodb"));
+  ({ mongoClient, mongoDb, getMongoClient } =
+    await import("../src/lib/mongodb"));
   ({ proxy } = await import("../src/proxy"));
   ({ getApiBaseUrl } = await import("../src/lib/api-client"));
   ({ getServerSession } = await import("../src/lib/server-auth"));
@@ -105,6 +107,43 @@ describe("Production MongoDB lifecycle", () => {
 
     assert.equal(globalForMongo.carenestMongoClient, mongoClient);
     assert.equal(mongoDb.client, mongoClient);
+  });
+
+  it("replaces a cached closed MongoClient", async () => {
+    const globalForMongo = globalThis as typeof globalThis & {
+      carenestMongoClient?: typeof mongoClient;
+    };
+    const closedClient = new (await import("mongodb")).MongoClient(
+      process.env.MONGODB_URI!,
+    );
+    await closedClient.close();
+    globalForMongo.carenestMongoClient = closedClient;
+
+    const replacement = await getMongoClient();
+
+    assert.notEqual(replacement, closedClient);
+    assert.equal(globalForMongo.carenestMongoClient, replacement);
+    await replacement.close();
+    globalForMongo.carenestMongoClient = mongoClient;
+  });
+
+  it("shares one MongoClient during concurrent initialization", async () => {
+    const globalForMongo = globalThis as typeof globalThis & {
+      carenestMongoClient?: typeof mongoClient;
+      carenestMongoInitPromise?: Promise<typeof mongoClient>;
+    };
+    delete globalForMongo.carenestMongoClient;
+    delete globalForMongo.carenestMongoInitPromise;
+
+    const [first, second] = await Promise.all([
+      getMongoClient(),
+      getMongoClient(),
+    ]);
+
+    assert.equal(first, second);
+    assert.equal(globalForMongo.carenestMongoClient, first);
+    await first.close();
+    globalForMongo.carenestMongoClient = mongoClient;
   });
 });
 

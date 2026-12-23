@@ -174,7 +174,7 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
 export function Footer() {
   const pathname = usePathname();
 
-  const hiddenRoutes = ["/dashboard", "/login", "/register"];
+  const hiddenRoutes = ["/dashboard"];
 
   const shouldHide = hiddenRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),

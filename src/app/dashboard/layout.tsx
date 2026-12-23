@@ -13,12 +13,16 @@ export default async function DashboardLayout({
 }>) {
   const session = await requireServerSession();
 
+  const role = normalizeUserRole(session.user.role);
   const user = {
     name: session.user.name?.trim() || "CareNest User",
     email: session.user.email,
     image: session.user.image ?? null,
-    role: normalizeUserRole(session.user.role),
+    role,
     operatorVerified: Boolean(session.user.operatorVerified),
+    isDemoAdmin:
+      role === "ADMIN" &&
+      Boolean((session.user as { isDemoAdmin?: unknown }).isDemoAdmin),
   };
 
   return (

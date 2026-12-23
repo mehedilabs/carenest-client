@@ -51,6 +51,9 @@ export async function requireServerRole(allowedRoles: UserRole | UserRole[]) {
       ...session.user,
       role: userRole,
       operatorVerified: Boolean(session.user.operatorVerified),
+      isDemoAdmin:
+        userRole === "ADMIN" &&
+        Boolean((session.user as { isDemoAdmin?: unknown }).isDemoAdmin),
     },
   };
 }

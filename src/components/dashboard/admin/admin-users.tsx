@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  notifyDemoAdminReadOnly,
+  useIsDemoAdmin,
+} from "@/components/dashboard/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import {
   listAdminUsers,
@@ -85,6 +89,7 @@ function getInitialsName(user: AdminUser): string {
 }
 
 export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
+  const isDemoAdmin = useIsDemoAdmin();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [pagination, setPagination] =
     useState<AdminPaginationMeta>(EMPTY_PAGINATION);
@@ -203,6 +208,11 @@ export function AdminUsers({ currentUserEmail }: { currentUserEmail: string }) {
 
   async function confirmAction() {
     if (!dialog || submitting) {
+      return;
+    }
+
+    if (isDemoAdmin) {
+      notifyDemoAdminReadOnly();
       return;
     }
 

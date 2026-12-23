@@ -15,6 +15,10 @@ import {
 import { toast } from "sonner";
 
 import {
+  notifyDemoAdminReadOnly,
+  useIsDemoAdmin,
+} from "@/components/dashboard/admin/admin-shell";
+import {
   AdminAvatar,
   AdminEmptyState,
   AdminErrorState,
@@ -106,6 +110,7 @@ function getStatusPill(status: WebsiteReviewStatus): {
 }
 
 export function AdminWebsiteReviews() {
+  const isDemoAdmin = useIsDemoAdmin();
   const [reviews, setReviews] = useState<AdminWebsiteReview[]>([]);
   const [pagination, setPagination] =
     useState<AdminPaginationMeta>(DEFAULT_PAGINATION);
@@ -215,6 +220,10 @@ export function AdminWebsiteReviews() {
     action: "approve" | "deactivate" | "reactivate",
   ) {
     if (busyId) return;
+    if (isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
     setBusyId(review.id);
     try {
       if (action === "approve") {
@@ -246,6 +255,10 @@ export function AdminWebsiteReviews() {
 
   async function handleConfirmDelete() {
     if (!deleteTarget || busyId) return;
+    if (isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
     const target = deleteTarget;
     setBusyId(target.id);
     try {

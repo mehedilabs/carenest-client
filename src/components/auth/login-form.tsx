@@ -13,6 +13,8 @@ import {
   LockKeyhole,
   Mail,
   ShieldCheck,
+  Stethoscope,
+  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,7 +40,7 @@ const initialValues: LoginFormValues = {
 };
 
 const inputBaseClass =
-  "h-12 w-full rounded-xl border bg-background pl-11 text-base text-foreground shadow-xs outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+  "h-11 w-full rounded-xl border bg-background pl-11 text-base text-foreground shadow-xs outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
 
 const labelClass = "block text-sm font-medium text-primary";
 
@@ -53,6 +55,27 @@ const GOOGLE_START_ERROR_MESSAGE =
   "We couldn't connect to Google. Please try again.";
 const GOOGLE_UNAVAILABLE_MESSAGE =
   "Google sign-in is not available right now. Please use email and password.";
+
+const DEMO_ACCOUNTS = [
+  {
+    label: "Patient Demo",
+    email: "demopatient@gmail.com",
+    password: "Patient12",
+    icon: UserRound,
+  },
+  {
+    label: "Doctor Demo",
+    email: "demodoctor@gmail.com",
+    password: "Doctor12",
+    icon: Stethoscope,
+  },
+  {
+    label: "Admin Demo",
+    email: "demoadmin@gmail.com",
+    password: "Admin12",
+    icon: ShieldCheck,
+  },
+] as const;
 
 type AuthErrorLike = {
   code?: string;
@@ -91,14 +114,18 @@ function getGoogleStartErrorMessage(
   }
 }
 
-export function LoginForm({ redirectTo = null }: { redirectTo?: string | null }) {
+export function LoginForm({
+  redirectTo = null,
+}: {
+  redirectTo?: string | null;
+}) {
   const router = useRouter();
   const [values, setValues] = useState<LoginFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [pendingMethod, setPendingMethod] = useState<
-    "email" | "google" | null
-  >(null);
+  const [pendingMethod, setPendingMethod] = useState<"email" | "google" | null>(
+    null,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const submittingRef = useRef(false);
 
@@ -130,6 +157,12 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
 
   function updateRememberMe(rememberMe: boolean) {
     setValues((current) => ({ ...current, rememberMe }));
+  }
+
+  function fillDemoCredentials(email: string, password: string) {
+    setValues((current) => ({ ...current, email, password }));
+    setFieldErrors({});
+    setFormError(null);
   }
 
   function resetSubmitting() {
@@ -228,21 +261,21 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
   }
 
   return (
-    <div className="border-border bg-card shadow-primary/5 rounded-2xl border p-5 shadow-xl sm:p-8">
-      <div className="border-border border-b pb-5">
+    <div className="border-border bg-card shadow-primary/5 rounded-2xl border p-5 shadow-xl sm:p-6">
+      <div className="border-border border-b pb-4">
         <h2 className="font-heading text-primary text-xl font-bold tracking-tight sm:text-2xl">
           Welcome back
         </h2>
-        <p className="text-muted-foreground mt-1 text-sm leading-6">
+        <p className="text-muted-foreground mt-1 text-sm leading-5">
           Log in to continue to your CareNest account.
         </p>
       </div>
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-4 space-y-4">
         {formError ? (
           <div
             role="alert"
-            className="border-destructive/30 bg-destructive/5 text-destructive flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm leading-6"
+            className="border-destructive/30 bg-destructive/5 text-destructive flex items-start gap-2.5 rounded-xl border px-4 py-2.5 text-sm leading-5"
           >
             <CircleAlert
               aria-hidden="true"
@@ -252,51 +285,51 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
           </div>
         ) : null}
 
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={handleGoogleLogin}
-          disabled={isSubmitting}
-          className="border-input hover:bg-muted h-12 w-full gap-2.5 rounded-xl bg-background px-4 text-base shadow-xs"
-        >
-          {pendingMethod === "google" ? (
-            <LoaderCircle
-              aria-hidden="true"
-              className="animate-spin motion-reduce:animate-none"
-            />
-          ) : (
-            <GoogleIcon />
-          )}
-          {pendingMethod === "google"
-            ? "Connecting to Google..."
-            : "Continue with Google"}
-        </Button>
-
-        <div className="flex items-center gap-3" aria-hidden="true">
-          <span className="bg-border h-px flex-1" />
-          <span className="text-muted-foreground text-xs font-medium">
-            or continue with email
-          </span>
-          <span className="bg-border h-px flex-1" />
+        <div className="border-border bg-muted/35 rounded-xl border p-2.5">
+          <p className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide uppercase">
+            Quick Demo Login (Autofill)
+          </p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {DEMO_ACCOUNTS.map((demo) => {
+              const Icon = demo.icon;
+              const shortLabel = demo.label.replace(" Demo", "");
+              return (
+                <Button
+                  key={demo.label}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSubmitting}
+                  onClick={() => fillDemoCredentials(demo.email, demo.password)}
+                  className="bg-background hover:bg-secondary hover:text-primary h-8 justify-center gap-1 px-1.5 text-[10px] font-semibold sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs"
+                >
+                  <Icon aria-hidden="true" className="text-accent size-3.5" />
+                  <span className="sm:hidden">{shortLabel}</span>
+                  <span className="hidden sm:inline">{demo.label}</span>
+                </Button>
+              );
+            })}
+          </div>
         </div>
 
         <form
           noValidate
           onSubmit={handleSubmit}
           aria-busy={isSubmitting}
-          className="space-y-5"
+          className="space-y-4"
         >
           <div className="min-w-0">
             <label htmlFor="email" className={labelClass}>
               Email
             </label>
-            <div className="relative mt-2">
+            <div className="relative mt-1.5">
               <Mail
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2",
-                  fieldErrors.email ? "text-destructive" : "text-muted-foreground",
+                  fieldErrors.email
+                    ? "text-destructive"
+                    : "text-muted-foreground",
                 )}
               />
               <input
@@ -310,9 +343,7 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
                 placeholder="you@example.com"
                 autoComplete="email"
                 aria-invalid={fieldErrors.email ? true : undefined}
-                aria-describedby={
-                  fieldErrors.email ? "email-error" : undefined
-                }
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
                 className={cn(
                   inputBaseClass,
                   "pr-4",
@@ -337,7 +368,7 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
             <label htmlFor="password" className={labelClass}>
               Password
             </label>
-            <div className="relative mt-2">
+            <div className="relative mt-1.5">
               <LockKeyhole
                 aria-hidden="true"
                 className={cn(
@@ -414,7 +445,7 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
               </span>
               <span
                 id="remember-me-hint"
-                className="text-muted-foreground mt-0.5 block text-xs leading-5"
+                className="text-muted-foreground block text-xs leading-4"
               >
                 Stay signed in on this device for up to 7 days.
               </span>
@@ -425,7 +456,7 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="h-12 w-full rounded-xl text-base shadow-sm"
+            className="h-11 w-full rounded-xl text-base shadow-sm"
           >
             {pendingMethod === "email" ? (
               <>
@@ -444,7 +475,36 @@ export function LoginForm({ redirectTo = null }: { redirectTo?: string | null })
           </Button>
         </form>
 
-        <div className="border-border flex items-center gap-2 border-t pt-5 text-xs leading-5 text-muted-foreground">
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <span className="bg-border h-px flex-1" />
+          <span className="text-muted-foreground text-xs font-medium">
+            or continue with
+          </span>
+          <span className="bg-border h-px flex-1" />
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          onClick={handleGoogleLogin}
+          disabled={isSubmitting}
+          className="border-input hover:bg-muted h-11 w-full gap-2.5 rounded-xl bg-background px-4 text-base shadow-xs"
+        >
+          {pendingMethod === "google" ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="animate-spin motion-reduce:animate-none"
+            />
+          ) : (
+            <GoogleIcon />
+          )}
+          {pendingMethod === "google"
+            ? "Connecting to Google..."
+            : "Continue with Google"}
+        </Button>
+
+        <div className="border-border flex items-center gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground">
           <ShieldCheck
             aria-hidden="true"
             className="text-accent size-4 shrink-0"

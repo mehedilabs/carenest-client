@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   CalendarCheck,
   CreditCard,
   Home,
+  Info,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -138,6 +139,19 @@ function isAdminNavItemActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const DemoAdminContext = createContext(false);
+
+export function useIsDemoAdmin(): boolean {
+  return useContext(DemoAdminContext);
+}
+
+export function notifyDemoAdminReadOnly(): void {
+  toast.info("Read-only Demo Admin", {
+    description:
+      "You are signed in as Demo Admin. Changes cannot be saved in demo mode.",
+  });
+}
+
 export function AdminShell({
   user,
   children,
@@ -146,9 +160,11 @@ export function AdminShell({
     name: string;
     email: string;
     image?: string | null;
+    isDemoAdmin?: boolean;
   };
   children: React.ReactNode;
 }) {
+  const isDemoAdmin = Boolean(user.isDemoAdmin);
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -357,10 +373,17 @@ export function AdminShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <span className="bg-secondary text-primary hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold md:inline-flex">
-              <ShieldCheck aria-hidden="true" className="size-3.5" />
-              Administrator
-            </span>
+            {isDemoAdmin ? (
+              <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 md:inline-flex">
+                <Info aria-hidden="true" className="size-3.5" />
+                Demo Admin (Read-Only)
+              </span>
+            ) : (
+              <span className="bg-secondary text-primary hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold md:inline-flex">
+                <ShieldCheck aria-hidden="true" className="size-3.5" />
+                Administrator
+              </span>
+            )}
 
             <div className="border-border bg-background flex items-center gap-2 rounded-full border p-1 sm:pr-3">
               <AdminShellAvatar name={user.name} image={user.image} />
@@ -381,7 +404,30 @@ export function AdminShell({
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
+          {isDemoAdmin ? (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-xs sm:text-sm"
+            >
+              <Info
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-amber-700"
+              />
+              <div>
+                <p className="font-semibold">
+                  Demo Admin — Read-Only Mode
+                </p>
+                <p className="mt-0.5 text-xs text-amber-800">
+                  You can explore every Admin section and inspect live data.
+                  Creating, editing, approving, rejecting, or deleting records
+                  is disabled for this demo account.
+                </p>
+              </div>
+            </div>
+          ) : null}
+          <DemoAdminContext.Provider value={isDemoAdmin}>
+            {children}
+          </DemoAdminContext.Provider>
         </main>
       </div>
     </div>

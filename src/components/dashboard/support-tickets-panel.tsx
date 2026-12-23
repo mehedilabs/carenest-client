@@ -29,6 +29,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  notifyDemoAdminReadOnly,
+  useIsDemoAdmin,
+} from "@/components/dashboard/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import {
   deleteSupportTicketConversation,
@@ -87,6 +91,7 @@ export function SupportTicketsPanel({
   role: "USER" | "OPERATOR" | "ADMIN";
 }) {
   const isAdmin = role === "ADMIN";
+  const isDemoAdmin = useIsDemoAdmin();
   const [tickets, setTickets] = useState<SupportTicketSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<SupportTicket | null>(null);
@@ -199,6 +204,10 @@ export function SupportTicketsPanel({
     setError(null);
     try {
       const detail = await getSupportTicket(ticket.id);
+      if (isAdmin && isDemoAdmin) {
+        setSelected(detail);
+        return;
+      }
       const marked = await markSupportTicketRead(
         ticket.id,
         detail.lastActivityAt,
@@ -216,6 +225,10 @@ export function SupportTicketsPanel({
 
   async function submitReply() {
     if (!selected || submittingRef.current || !reply.trim()) return;
+    if (isAdmin && isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
     submittingRef.current = true;
     setReplying(true);
     setError(null);
@@ -239,6 +252,10 @@ export function SupportTicketsPanel({
 
   async function changeStatus(status: SupportTicketStatus) {
     if (!selected) return;
+    if (isAdmin && isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
     try {
       const updated = await updateSupportTicketStatus(selected.id, status);
       setSelected(updated);
@@ -255,6 +272,10 @@ export function SupportTicketsPanel({
 
   async function confirmDelete() {
     if (!deleteTarget) return;
+    if (isAdmin && isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
     setDeleting(true);
     try {
       const updated = await deleteSupportTicketConversation(deleteTarget.id);

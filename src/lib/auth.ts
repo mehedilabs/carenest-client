@@ -106,6 +106,13 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+      isDemoAdmin: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+        returned: true,
+      },
     },
   },
   databaseHooks: {
@@ -138,6 +145,7 @@ export const auth = betterAuth({
             role: "USER",
             operatorVerified: false,
             suspended: false,
+            isDemoAdmin: false,
           },
         }),
       },
@@ -146,11 +154,12 @@ export const auth = betterAuth({
           if (
             "role" in user ||
             "operatorVerified" in user ||
-            "suspended" in user
+            "suspended" in user ||
+            "isDemoAdmin" in user
           ) {
             throw new APIError("FORBIDDEN", {
               message:
-                "Role, verification, and suspension status cannot be changed through user profile updates.",
+                "Role, verification, suspension, and demo admin status cannot be changed through user profile updates.",
             });
           }
         },
@@ -189,6 +198,7 @@ export const auth = betterAuth({
           role: user.role,
           operatorVerified: user.operatorVerified,
           suspended: user.suspended,
+          isDemoAdmin: user.role === "ADMIN" && Boolean(user.isDemoAdmin),
         }),
       },
     }),

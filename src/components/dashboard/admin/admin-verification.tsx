@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  notifyDemoAdminReadOnly,
+  useIsDemoAdmin,
+} from "@/components/dashboard/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import {
   approveDoctorApplication,
@@ -144,6 +148,7 @@ function DetailRow({
 }
 
 export function AdminVerification() {
+  const isDemoAdmin = useIsDemoAdmin();
   const [applications, setApplications] = useState<DoctorApplication[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -316,6 +321,11 @@ export function AdminVerification() {
 
   async function submitDecision() {
     if (!decision || submitting) {
+      return;
+    }
+
+    if (isDemoAdmin) {
+      notifyDemoAdminReadOnly();
       return;
     }
 

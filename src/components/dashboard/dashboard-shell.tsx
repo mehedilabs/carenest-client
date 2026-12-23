@@ -39,6 +39,7 @@ export interface DashboardUser {
   image?: string | null;
   role: UserRole;
   operatorVerified: boolean;
+  isDemoAdmin?: boolean;
 }
 
 interface SidebarNavItem {
@@ -341,6 +342,7 @@ export function DashboardShell({
           name: user.name,
           email: user.email,
           image: user.image ?? null,
+          isDemoAdmin: Boolean(user.isDemoAdmin),
         }}
       >
         {children}

@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 
 import { uploadAuthenticatedProfileImage } from "@/app/register/upload-profile-image";
+import {
+  notifyDemoAdminReadOnly,
+  useIsDemoAdmin,
+} from "@/components/dashboard/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import {
   ApiError,
@@ -114,6 +118,7 @@ function Field({
 }
 
 export function ProfilePage({ role }: { role: UserRole }) {
+  const isDemoAdmin = useIsDemoAdmin();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState<ProfileFormState | null>(null);
@@ -161,6 +166,10 @@ export function ProfilePage({ role }: { role: UserRole }) {
 
   async function handleAvatarUpload(file: File | null) {
     if (!file) return;
+    if (role === "ADMIN" && isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
 
     setIsUploading(true);
     setSaveError(null);
@@ -188,6 +197,10 @@ export function ProfilePage({ role }: { role: UserRole }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form || isSaving) return;
+    if (role === "ADMIN" && isDemoAdmin) {
+      notifyDemoAdminReadOnly();
+      return;
+    }
 
     const consultationFee = form.consultationFee.trim()
       ? Number(form.consultationFee)

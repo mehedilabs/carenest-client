@@ -301,9 +301,12 @@ export function LoginForm({
                   size="sm"
                   disabled={isSubmitting}
                   onClick={() => fillDemoCredentials(demo.email, demo.password)}
-                  className="bg-background hover:bg-secondary hover:text-primary h-8 justify-center gap-1 px-1.5 text-[10px] font-semibold sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 justify-center gap-1 px-1.5 text-[10px] font-semibold sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs"
                 >
-                  <Icon aria-hidden="true" className="text-accent size-3.5" />
+                  <Icon
+                    aria-hidden="true"
+                    className="text-primary-foreground size-3.5"
+                  />
                   <span className="sm:hidden">{shortLabel}</span>
                   <span className="hidden sm:inline">{demo.label}</span>
                 </Button>

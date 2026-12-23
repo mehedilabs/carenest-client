@@ -124,20 +124,20 @@ function FooterSection({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <section className="border-b border-primary/15 pb-4 md:border-none md:pb-0">
+    <section className="border-b border-primary/15 pb-2.5 md:border-none md:pb-0">
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between py-2 text-left md:mb-5 md:cursor-default md:py-0"
+        className="flex w-full items-center justify-between py-1.5 text-left md:mb-5 md:cursor-default md:py-0"
       >
-        <h3 className="text-sm font-semibold tracking-wide text-primary">
+        <h3 className="text-[13px] font-semibold tracking-wide text-primary sm:text-sm">
           {title}
         </h3>
 
-        <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-[var(--chart-5)] md:hidden">
+        <span className="flex size-6 items-center justify-center rounded-lg bg-primary/10 text-[var(--chart-5)] md:hidden">
           <Plus
-            className={`footer-plus-icon size-4 transition-transform duration-300 ${
+            className={`footer-plus-icon size-3.5 transition-transform duration-300 ${
               isOpen ? "rotate-45" : ""
             }`}
           />
@@ -152,7 +152,9 @@ function FooterSection({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="flex flex-col gap-3 pt-2 md:pt-0">{children}</div>
+          <div className="flex flex-col gap-2.5 pt-1.5 md:gap-3 md:pt-0">
+            {children}
+          </div>
         </div>
       </div>
     </section>
@@ -190,39 +192,41 @@ export function Footer() {
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         {/* Main footer */}
-        <div className="grid grid-cols-1 gap-10 py-14 md:grid-cols-2 md:gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:gap-10 lg:py-16">
+        <div className="grid grid-cols-1 gap-5 py-10 md:grid-cols-2 md:gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:gap-10 lg:py-16">
           {/* Brand */}
           <div className="max-w-sm">
-            <CareNestLogo
-              onClick={(event) => {
-                if (pathname === "/") {
-                  event.preventDefault();
+            <div className="origin-left scale-90 sm:scale-100">
+              <CareNestLogo
+                onClick={(event) => {
+                  if (pathname === "/") {
+                    event.preventDefault();
 
-                  const prefersReducedMotion = window.matchMedia(
-                    "(prefers-reduced-motion: reduce)",
-                  ).matches;
+                    const prefersReducedMotion = window.matchMedia(
+                      "(prefers-reduced-motion: reduce)",
+                    ).matches;
 
-                  window.scrollTo({
-                    top: 0,
-                    behavior: prefersReducedMotion ? "auto" : "smooth",
-                  });
-                }
-              }}
-            />
+                    window.scrollTo({
+                      top: 0,
+                      behavior: prefersReducedMotion ? "auto" : "smooth",
+                    });
+                  }
+                }}
+              />
+            </div>
 
-            <p className="mt-5 max-w-xs text-sm leading-7 text-[var(--chart-5)]">
+            <p className="mt-3 max-w-xs text-[13px] leading-6 text-[var(--chart-5)] sm:mt-5 sm:text-sm sm:leading-7">
               Your trusted partner in finding the right healthcare
               professionals. Making quality healthcare more accessible,
               convenient, and connected.
             </p>
 
-            <div className="mt-6 rounded-xl border border-primary/15 bg-white/60 p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
-                <Heart className="size-4 fill-primary text-primary" />
+            <div className="mt-4 rounded-xl border border-primary/15 bg-white/60 p-3 sm:mt-6 sm:p-4">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-primary sm:mb-2 sm:gap-2 sm:text-sm">
+                <Heart className="size-3.5 fill-primary text-primary sm:size-4" />
                 Health Disclaimer
               </div>
 
-              <p className="text-xs leading-6 text-[var(--chart-5)]/80">
+              <p className="text-[11px] leading-5 text-[var(--chart-5)]/80 sm:text-xs sm:leading-6">
                 CareNest is a healthcare appointment platform, not an emergency
                 medical service. Information provided on this platform is not a
                 substitute for professional medical advice, diagnosis, or

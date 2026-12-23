@@ -215,7 +215,8 @@ export function AdminVerification() {
   }
 
   const selectedApplication = useMemo(
-    () => applications.find((application) => application.id === selectedId) ?? null,
+    () =>
+      applications.find((application) => application.id === selectedId) ?? null,
     [applications, selectedId],
   );
 
@@ -250,8 +251,10 @@ export function AdminVerification() {
     return {
       ALL: applications.length,
       PENDING: applications.filter((item) => item.status === "PENDING").length,
-      APPROVED: applications.filter((item) => item.status === "APPROVED").length,
-      REJECTED: applications.filter((item) => item.status === "REJECTED").length,
+      APPROVED: applications.filter((item) => item.status === "APPROVED")
+        .length,
+      REJECTED: applications.filter((item) => item.status === "REJECTED")
+        .length,
     } satisfies Record<StatusFilter, number>;
   }, [applications]);
 
@@ -354,21 +357,19 @@ export function AdminVerification() {
         });
       }
     } catch (submitError) {
-      toast.error(
-        type === "approve" ? "Approval failed" : "Rejection failed",
-        {
-          description:
-            submitError instanceof Error
-              ? submitError.message
-              : "Could not update the application.",
-        },
-      );
+      toast.error(type === "approve" ? "Approval failed" : "Rejection failed", {
+        description:
+          submitError instanceof Error
+            ? submitError.message
+            : "Could not update the application.",
+      });
     } finally {
       setSubmitting(null);
     }
   }
 
-  const selectedName = selectedApplication?.applicant?.name ?? "Doctor applicant";
+  const selectedName =
+    selectedApplication?.applicant?.name ?? "Doctor applicant";
 
   const header = (
     <AdminPageHeader
@@ -412,10 +413,7 @@ export function AdminVerification() {
     return (
       <div className="space-y-7">
         {header}
-        <AdminErrorState
-          message={error}
-          onRetry={retryInitial}
-        />
+        <AdminErrorState message={error} onRetry={retryInitial} />
       </div>
     );
   }
@@ -467,15 +465,17 @@ export function AdminVerification() {
                   <Icon aria-hidden="true" className="size-4" />
                 </span>
               </div>
-              <dd className="font-heading text-admin-ink mt-3 flex items-end gap-2 text-3xl font-bold tracking-[-0.04em] tabular-nums">
+              <dd className="font-heading text-admin-ink mt-3 text-3xl font-bold tracking-[-0.04em] tabular-nums">
                 {item.value}
+              </dd>
+              <div className="mt-2">
                 <AdminPill
                   label={item.note}
                   tone={item.tone}
                   withDot={false}
-                  className="mb-1 font-medium"
+                  className="font-medium"
                 />
-              </dd>
+              </div>
             </div>
           );
         })}
@@ -663,10 +663,7 @@ export function AdminVerification() {
                         </span>
                       </p>
                       <p className="text-admin-muted mt-0.5 text-[11px]">
-                        {formatMoney(
-                          application.consultationFee,
-                          "BDT",
-                        )}{" "}
+                        {formatMoney(application.consultationFee, "BDT")}{" "}
                         consultation fee
                       </p>
                     </div>
@@ -682,10 +679,7 @@ export function AdminVerification() {
                         className="border-admin-line bg-admin-surface text-admin-ink hover:bg-secondary h-9 gap-1.5 rounded-xl"
                       >
                         {application.status === "PENDING" ? "Review" : "View"}
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />
+                        <ArrowUpRight aria-hidden="true" className="size-3.5" />
                       </Button>
                     </div>
                   </article>
@@ -868,8 +862,8 @@ export function AdminVerification() {
                     {selectedApplication.status === "APPROVED"
                       ? "approved"
                       : "rejected"}
-                    . Verification decisions are recorded for audit and cannot be
-                    changed from this review panel.
+                    . Verification decisions are recorded for audit and cannot
+                    be changed from this review panel.
                   </p>
                 </div>
               ) : null}
@@ -881,9 +875,7 @@ export function AdminVerification() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() =>
-                      openDecision("reject", selectedApplication)
-                    }
+                    onClick={() => openDecision("reject", selectedApplication)}
                     disabled={submitting !== null}
                     className="border-destructive/30 text-destructive hover:bg-destructive/10 h-10 rounded-xl"
                   >
@@ -892,9 +884,7 @@ export function AdminVerification() {
                   </Button>
                   <Button
                     type="button"
-                    onClick={() =>
-                      openDecision("approve", selectedApplication)
-                    }
+                    onClick={() => openDecision("approve", selectedApplication)}
                     disabled={submitting !== null}
                     className="bg-admin-moss hover:bg-primary/90 h-10 rounded-xl text-white"
                   >
